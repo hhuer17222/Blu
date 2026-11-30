@@ -53,7 +53,7 @@ FIELDS = ["hp", "mhp", "sp", "msp", "hpf", "spf", "prev", "used"]
 # Actors that are not real characters (name/phrase holders, vehicles, etc.)
 NOT_CHARACTERS = {7, 24, 26, 57, 58, 62, 66, 67, 68, 69, 70, 71, 72, 73, 80}
 # Protagonist variants (one per Stand type) come first: they lead the party.
-PROTAGONIST = list(range(27, 45))
+PROTAGONIST = list(range(27, 45)) + [82]   # 82 = Cream user (tools/cream_mod.py)
 PRIORITY = PROTAGONIST
 # The protagonist's face is chosen by the player (see CE 181 "Reset Actor Sprites").
 PROTAG_SWITCH = 359        # "Male Player"

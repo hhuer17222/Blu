@@ -75,6 +75,31 @@ só sem o painel.
   nas costas) nas 12 variantes de roupa.
   `tools/ai_to_sprite.py` converte ilustração de IA para o estilo do jogo.
 
+### Novo Stand jogável: Cream (Vanilla Ice)
+
+| Escolha do Stand | Contra o Vanilla Ice |
+|---|---|
+| ![](docs/cream-escolha.png) | ![](docs/cream-vanilla.png) |
+
+- Na escolha de Stand ("Please select a Stand range") há a opção **???**: o
+  Abdul mostra a carta do Cream e avisa que ele "só tem apetite".
+- É um herói novo (82) montado a partir da protagonista do Red Garland
+  (personalidade fria/distante): os ~170 pontos do jogo que dependem do Stand
+  ganharam uma versão do Cream, com nome, golpes, animações e sprite trocados.
+  O sprite de mapa é o Cream do próprio jogo (`jojo-stand4`, slot 0) e aparece
+  nas cutscenes do Stand (o despertar no quarto, Rubber Soul, Brain Stem/Lovers,
+  Torre do Relógio, escada do DIO, finais...). 20 páginas de evento ligadas ao
+  Stand e 5 eventos em que o Red Garland era o padrão também foram cobertos.
+- Golpes próprios (cópias dos do Red Garland com a animação "Cream"): Void
+  Bite, Devour, Cream I-III, Annihilate, Spit Out, Void Charge, Event Horizon.
+- **O Vazio** (0–100): cresce a cada noite e a cada batalha, e muda com
+  escolhas. Ele libera 6 cenas noturnas (o Stand faminto, o aviso do Abdul, o
+  Kakyoin, o Jotaro e a porta do banheiro, o sonho com a voz dourada do DIO, o
+  Polnareff) e decide o epílogo.
+- O Vanilla Ice reage ao ver "o dom do DIO" em outra pessoa (e mais ainda se o
+  Abdul morreu); o DIO tenta recrutá-la se o Vazio estiver alto.
+- 1 em 3 conversas com os Cruzados é sobre o Cream.
+
 ## Estrutura
 
 ```
@@ -83,6 +108,8 @@ tools/battle_hud.py        painel do grupo em batalha (gera imagens + eventos)
 tools/neet_assets.py       arte da NEET girl (derivada da garota "Short")
 tools/neet_mod.py          opção de aparência 5 + cenas + romance
 tools/ai_to_sprite.py      converte ilustração de IA para pixel art do jogo
+tools/cream_assets.py      carta e tabela de golpes do Cream
+tools/cream_mod.py         Cream como Stand jogável (herói 82) + Vazio + cenas
 tools/shot.sh              roda o EasyRPG sem tela (Xvfb) e tira prints para teste
 tools/charset_builder.py   gerador de CharSets no estilo do jogo
 sprites/specs/*.json       definição de cada personagem (cabeça em ASCII + cores)
@@ -155,9 +182,10 @@ arquivos novos/alterados: `RPG_RT.ldb`, os mapas alterados, `EasyRPG.ini`,
 imagens do painel e da NEET, CharSets). Para instalar, extraia o zip por cima da pasta do jogo (faça backup
 do `RPG_RT.ldb` original) e abra com o EasyRPG Player.
 
-O mod usa IDs novos, depois dos existentes: variáveis 3341–3351 (NEET) e
-3352–3384 (painel), interruptor 1301, eventos comuns 202–205 (NEET Confession,
-Night, Valentine, Future) e 206–207 (HUD Update/Cleanup), imagens 38–49, duas
+O mod usa IDs novos, depois dos existentes: herói 82 (Cream), golpes 701 em
+diante, variáveis 3341–3351 (NEET), 3352–3357 (Cream) e 3358–3390 (painel),
+interruptor 1301, eventos comuns 202–205 (NEET Confession, Night, Valentine,
+Future), 206–207 (Cream Night, Future) e 208–209 (HUD Update/Cleanup), imagens 38–49, duas
 páginas no fim de cada grupo de inimigos. Eventos originais alterados:
 Hotel Stay (164), Pre-Decisive Battle (84), Valentine (19), Future (39),
 Talk with X (86–91), Got Hungry/Thirsty (59/60), Cherry (106), Jotaro's

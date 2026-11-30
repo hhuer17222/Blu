@@ -17,6 +17,8 @@ cp -r "$GAME" "$OUT/game"
 
 python3 "$HERE/neet_assets.py" "$OUT/game"
 python3 "$HERE/neet_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
+python3 "$HERE/cream_assets.py" "$OUT/game"
+python3 "$HERE/cream_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
 python3 "$HERE/battle_hud.py" "$OUT/game" --lcf2xml "$LCF2XML" --all-troops
 
 # Map sprites made with charset_builder.py
@@ -29,6 +31,6 @@ rm -f "$OUT/blu-mod-patch.zip"
 CHANGED_MAPS=$(for m in Map*.lmu; do cmp -s "$m" "$GAME/$m" || echo "$m"; done)
 zip -q -X "$OUT/blu-mod-patch.zip" RPG_RT.ldb $CHANGED_MAPS EasyRPG.ini Picture/hud_*.png \
   Picture/lady-5.png Picture/shasin-neetshoujo.png FaceSet/neet-face.png \
-  CharSet/neet.png CharSet/neet2.png \
+  CharSet/neet.png CharSet/neet2.png Picture/Cream.png Picture/Cream2ENG.png \
   $(cd "$HERE/../sprites/CharSet" 2>/dev/null && ls *.png 2>/dev/null | sed 's|^|CharSet/|')
 echo "built: $OUT/game and $OUT/blu-mod-patch.zip"

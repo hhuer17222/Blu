@@ -21,7 +21,7 @@ for step in $STEPS; do
   sleep "$secs"
   if [[ -n "$keys" ]]; then
     IFS=',' read -ra ks <<<"$keys"
-    for k in "${ks[@]}"; do xdotool search --sync --onlyvisible --class "" windowactivate --sync >/dev/null 2>&1; xdotool key --delay 80 "$k"; sleep 0.25; done
+    for k in "${ks[@]}"; do xdotool search --sync --onlyvisible --class "" windowactivate --sync >/dev/null 2>&1; xdotool keydown "$k"; sleep 0.12; xdotool keyup "$k"; sleep 0.2; done
   fi
   n=$((n + 1))
   import -window root "${OUT}_${n}.png"
