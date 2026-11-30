@@ -19,6 +19,7 @@ python3 "$HERE/neet_assets.py" "$OUT/game"
 python3 "$HERE/neet_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
 python3 "$HERE/cream_assets.py" "$OUT/game"
 python3 "$HERE/cream_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
+python3 "$HERE/cream_battle.py" "$OUT/game" --lcf2xml "$LCF2XML"
 python3 "$HERE/battle_hud.py" "$OUT/game" --lcf2xml "$LCF2XML" --all-troops
 python3 "$HERE/extras_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
 python3 "$HERE/world_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
@@ -33,6 +34,6 @@ rm -f "$OUT/blu-mod-patch.zip"
 CHANGED_MAPS=$(for m in Map*.lmu; do cmp -s "$m" "$GAME/$m" || echo "$m"; done)
 zip -q -X "$OUT/blu-mod-patch.zip" RPG_RT.ldb $CHANGED_MAPS EasyRPG.ini Picture/hud_*.png \
   Picture/lady-5.png Picture/shasin-neetshoujo.png FaceSet/neet-face.png \
-  CharSet/neet.png CharSet/neet2.png Picture/Cream.png Picture/Cream2ENG.png CharSet/cream-void.png \
+  CharSet/neet.png CharSet/neet2.png Picture/Cream.png Picture/Cream2ENG.png CharSet/cream-void.png Battle/cream-fx.png \
   $(cd "$HERE/../sprites/CharSet" 2>/dev/null && ls *.png 2>/dev/null | sed 's|^|CharSet/|')
 echo "built: $OUT/game and $OUT/blu-mod-patch.zip"

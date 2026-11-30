@@ -108,19 +108,42 @@ só sem o painel.
   Long) e cada inimigo resiste diferente a cada um; os socos aplicam
   "Blowback". O Cream foi redesenhado em cima disso:
 
-  | Nível | Golpe | Efeito |
-  |---|---|---|
-  | 1 | Void Bite | Short; causa Bleeding |
-  | 3 | Cream | Short; **ignora defesa**; Weak |
-  | 6 | Devour | Short; **absorve o HP** causado |
-  | 8 | Cream II | Short; ignora defesa; Fear + Weak |
-  | 5 | Ride | voa dentro do vazio (ver acima) |
-  | 12 | **Into the Void** (novo) | esconde-se no vazio: cura HP (escala com Spirit) e remove Fear, Weak, Bleeding, Poison e Dizzy |
-  | 15 | Cream III | Short; ignora defesa; Fear + Weak + Bleeding |
-  | 19 | Spit Out | **Middle**; arremessa o que o vazio engoliu |
-  | 20 | Annihilate | Short; ignora defesa; 130 de poder |
-  | 30 | Void Charge | **Long** (viaja pelo vazio); Fear |
-  | 50 | Event Horizon | o "Requiem": poder 60, ignora defesa, Fear + Weak + Bleeding em **todos os inimigos** |
+  | Nível | Golpe | Efeito | Animação |
+  |---|---|---|---|
+  | — | ataque normal | | caveira avança e fecha a mandíbula (sai o "golpe de caratê") |
+  | 1 | Void Bite | Short; Bleeding | mandíbulas + sangue + GAON vermelho |
+  | 3 | Erasure | Short; **ignora defesa**; Weak | esfera do vazio atravessa o alvo |
+  | 5 | Ride | voa dentro do vazio (ver acima) | |
+  | 6 | Swallow Whole | Short; **absorve o HP** causado | caveira engole o alvo |
+  | 8 | Erasure II | Short; ignora defesa; Fear + Weak | esfera maior |
+  | 10 | **Scatter into Darkness** (novo) | executa todo inimigo com ≤ 25% de HP; em chefes só rói 15% | "dark space" em cada vítima |
+  | 12 | **Into the Void** | cura HP e remove Fear, Weak, Bleeding, Poison e Dizzy | o Cream engole a si mesmo |
+  | 15 | Total Erasure | Short; ignora defesa; Fear + Weak + Bleeding | esfera enorme |
+  | 19 | Spit Out | **Middle**; cospe os restos | destroços + sangue |
+  | 20 | Dark Space | Short; ignora defesa; 130 de poder | esfera cresce, anel, caveira |
+  | 25 | **Blood Offering** (novo) | o Cream morde o usuário: −35% do HP máx., SP cheio, Vazio +5 | flash vermelho |
+  | 30 | Void Sphere | **Long**; Fear | os olhos espiam do vazio, a esfera rola |
+  | 50 | Event Horizon | poder 60 em **todos**, ignora defesa, Fear + Weak + Bleeding | tentáculos e esfera na tela toda |
+
+  As animações (`tools/cream_battle.py`) usam a arte do próprio jogo: as manchas,
+  anéis, tentáculos e a caveira roxa de `ankoku.png`, as letras "GAON" de
+  `gaon.png` (o som do Cream no mangá), o impacto vermelho e a gota de sangue.
+- **Soluções do Cream contra chefes** (turno 1, se o usuário do Cream estiver
+  no grupo): o Cream oferece uma saída que funciona, mas é horrível. Aceitar
+  alimenta o Vazio; recusar diminui. São 28 chefes:
+  - Empress: apaga a Empress com um buraco no braço do Joseph.
+  - Vanilla Ice: come as paredes até a luz do sol entrar.
+  - Yellow Temperance: arranca o lodo junto com a sua pele.
+  - Justice: come os cadáveres-marionete.
+  - Hanged Man: apaga todo espelho do beco.
+  - Bastet: apaga o metal grudado em você e a carne em volta.
+  - Kakyoin com o broto de carne: tira o broto e uma colherada do crânio.
+  - Tower of Gray: abre um buraco na parede do avião.
+  - Hol Horse: engole as balas e o couro cabeludo dele.
+  - Anubis: morde a espada e a mão que a segura.
+  - Também: Alessi, D'Arby, Pet Shop, DIO, N'Doul e outros.
+  - Exceções: em Death 13 o Cream não existe no sonho; em Lovers o Kakyoin
+    impede que você morda o cérebro do Joseph.
 
   As técnicas extras do Badge of Honor (sorteio de golpes) também valem para
   o Cream. Vazio ≥ 70: no início de algumas lutas o Cream ataca sozinho
@@ -129,7 +152,10 @@ só sem o painel.
   escolhas. Libera 6 cenas noturnas (o Stand faminto, o aviso do Abdul, o
   Kakyoin, o Jotaro e a porta do banheiro, o sonho com a voz dourada do DIO, o
   Polnareff); nas outras noites há 6 cenas leves (a chave do quarto, as
-  cerejas do Kakyoin, o gel do Polnareff, o Iggy dormindo ao lado do vazio...).
+  cerejas do Kakyoin, o gel do Polnareff, o Iggy dormindo ao lado do vazio...)
+  e mais 6 cenas psicopatas (o batedor de carteira sem mão, o cachorro que
+  "foi embora", o garçom sem dedos, os buracos que param acima do travesseiro
+  do Jotaro, cantarolar "gaon" dormindo...).
   Também decide o epílogo.
 - **Inimigos**: Vanilla Ice (reconhece o "dom do DIO", mais se o Abdul morreu),
   DIO (tenta recrutá-la) e mais 13 chefes reagem ao Cream (Hol Horse, Rubber
@@ -139,7 +165,7 @@ só sem o painel.
   Polnareff; os escombros ("ele não sabe que há dois"); o Iggy sangrando; a
   escada e o quarto do DIO (mudam com o Vazio); o caminho de traição; a luta
   no Tiger Balm Garden; "por que você quer vir com a gente?".
-- 1 em 3 conversas com os Cruzados é sobre o Cream (2 versões por personagem).
+- 1 em 3 conversas com os Cruzados é sobre o Cream (2 a 3 versões por personagem, algumas bem violentas).
 - **Finais do Cream**: *Aliada do DIO* (desceu a escada), *Event Horizon*
   (Vazio ≥ 80 e aceitou o sussurro: some dentro do Cream), *A voz dourada*
   (Vazio ≥ 80), *Turno da noite* (40–79, apaga coisas para a Fundação

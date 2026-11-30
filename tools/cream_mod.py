@@ -68,14 +68,14 @@ SKILL_NAMES = [   # (part of Red Garland skill name, Cream name, description or 
     ("Red Gleam", "Void Gleam", None),
     ("Red Gale", "Void Gale", "Erases the air around one enemy. (M)"),
     ("Requiem", "Event Horizon", "Effects are unclear. (S)"),
-    ("Red Garland 3", "Cream III", "Erases the enemy's guard completely. (S)"),
-    ("Red Garland 2", "Cream II", "Erases part of the enemy. Lowers DEF. (S)"),
-    ("Red Garland", "Cream", "Erases part of the enemy. Ignores defense. (S)"),
-    ("Bombardment", "Void Bite", "Cream takes a bite out of one enemy. (S)"),
-    ("Mach Rush", "Devour", "Drags the enemy into the void. (S)"),
-    ("Berserk Rush", "Annihilate", "Erases the enemy without mercy. (S)"),
-    ("Crusher Volley", "Spit Out", "Hurls what the void swallowed. (M)"),
-    ("Rush Attack", "Void Charge", "Strikes from inside the void, anywhere. +Fear (L)"),
+    ("Red Garland 3", "Total Erasure", "Erases a body part. Ignores DEF. Fear/Weak/Bleed (S)"),
+    ("Red Garland 2", "Erasure II", "Erases a deeper chunk. Ignores DEF. +Fear (S)"),
+    ("Red Garland", "Erasure", "Erases a sliver of the enemy. Ignores DEF. (S)"),
+    ("Bombardment", "Void Bite", "Cream's jaws rip a mouthful out of a foe. +Bleed (S)"),
+    ("Mach Rush", "Swallow Whole", "Swallows the foe and feeds you its life. (S)"),
+    ("Berserk Rush", "Dark Space", "Drags the foe into Cream's dark space. (S)"),
+    ("Crusher Volley", "Spit Out", "Spits the shredded remains it swallowed. (M)"),
+    ("Rush Attack", "Void Sphere", "Rolls through the foe inside the void. +Fear (L)"),
 ]
 GATE = (VAR_PROTAG, CREAM)        # "the protagonist is the Cream user"
 
@@ -87,13 +87,13 @@ ATTR_SHORT, ATTR_MIDDLE, ATTR_LONG, ATTR_PHYSICAL = 1, 2, 3, 4
 ST_BERSERK, ST_FEAR, ST_BLEED, ST_WEAK = 5, 10, 36, 39
 TUNING = {   # Cream skill name -> overrides
     "Void Bite": dict(states={ST_BLEED}, attrs={ATTR_SHORT}),
-    "Cream": dict(ignore_defense=True, states={ST_WEAK}, attrs={ATTR_SHORT}),
-    "Cream II": dict(ignore_defense=True, states={ST_FEAR, ST_WEAK}, attrs={ATTR_SHORT}),
-    "Cream III": dict(ignore_defense=True, states={ST_FEAR, ST_WEAK, ST_BLEED}, attrs={ATTR_SHORT}),
-    "Devour": dict(absorb=True, power=55, states=set(), attrs={ATTR_SHORT}),
-    "Annihilate": dict(ignore_defense=True, power=130, states={ST_BLEED}, attrs={ATTR_SHORT}),
+    "Erasure": dict(ignore_defense=True, states={ST_WEAK}, attrs={ATTR_SHORT}),
+    "Erasure II": dict(ignore_defense=True, states={ST_FEAR, ST_WEAK}, attrs={ATTR_SHORT}),
+    "Total Erasure": dict(ignore_defense=True, states={ST_FEAR, ST_WEAK, ST_BLEED}, attrs={ATTR_SHORT}),
+    "Swallow Whole": dict(absorb=True, power=55, states=set(), attrs={ATTR_SHORT}),
+    "Dark Space": dict(ignore_defense=True, power=130, states={ST_BLEED}, attrs={ATTR_SHORT}),
     "Spit Out": dict(attrs={ATTR_MIDDLE, ATTR_PHYSICAL}),
-    "Void Charge": dict(attrs={ATTR_LONG}, states={ST_FEAR}),
+    "Void Sphere": dict(attrs={ATTR_LONG}, states={ST_FEAR}),
     # the other Requiems hit one enemy; Cream's erases every enemy, so no K.O.
     "Event Horizon": dict(scope=1, power=60, states={ST_FEAR, ST_WEAK, ST_BLEED}),
 }
@@ -732,8 +732,66 @@ def q_staring(c, V):
     c.say("Jotaro", "\"It's still staring.\"")
 
 
+def q_pickpocket(c, V):
+    c.narr("A pickpocket put his hand in your bag at the",
+           "market today.")
+    c.narr("He pulled it back out.\\| Most of it.")
+    c.me("\"(I watched him look at his wrist for a long time.\\|",
+         "I didn't feel anything.\\| That's the part that",
+         "scares me.)\"")
+    void_add(c, V, 2)
+
+
+def q_dog(c, V):
+    c.say("Joseph", "\"Kid... the stray dog that kept biting Iggy.\\|",
+          "Where did it go?\"")
+    c.me("\"It left.\"")
+    c.say("Joseph", "\"...Left WHERE?\"")
+    c.me("\"Somewhere it can't come back from.\"")
+    c.say("Joseph", "\"......OH MY GOD.\"")
+    void_add(c, V, 2)
+
+
+def q_mirror(c, V):
+    c.narr("You stared at the mirror in the hotel bathroom",
+           "for an hour.")
+    c.me("\"(If Cream ate me starting from the feet, how far",
+         "up would it go before I stopped it?)\"")
+    c.me("\"(...Would I stop it?)\"")
+
+
+def q_waiter(c, V):
+    c.narr("At dinner, a waiter spat in Polnareff's soup",
+           "when he thought no one was looking.")
+    c.narr("Ten minutes later, the waiter's tray, the soup,",
+           "and two of his fingers were gone.")
+    c.say("Polnareff", "\"...Mon ami.\\| I appreciate it.\\| I really do.\\|",
+          "Please never do that again.\"")
+    void_add(c, V, 3)
+
+
+def q_sound(c, V):
+    c.say("Kakyoin", "\"You were humming in your sleep.\\| 'Gaon...",
+          "gaon...' over and over.\"")
+    c.me("\"It's the sound it makes.\\| When something stops",
+         "existing.\"")
+    c.say("Kakyoin", "\"......And you HUM it?\"")
+
+
+def q_holes(c, V):
+    c.narr("In the morning, the hotel wall had six perfectly",
+           "round holes in it, in a straight line.")
+    c.narr("The last one ended right above Jotaro's pillow.")
+    c.say("Jotaro", "\"......Explain.\"")
+    c.me("\"It sleepwalks.\\| ...I think.\"")
+    c.say("Jotaro", "\"Then sleep in the bathtub.\"")
+    void_add(c, V, 2)
+
+
 QUIET = [(q_key, "joseph"), (q_pillow, None), (q_cherries, "kakyoin"), (q_iggy, "iggy"),
-         (q_hair_gel, "polnareff"), (q_staring, "jotaro")]
+         (q_hair_gel, "polnareff"), (q_staring, "jotaro"), (q_pickpocket, None),
+         (q_dog, "joseph"), (q_mirror, None), (q_waiter, "polnareff"), (q_sound, "kakyoin"),
+         (q_holes, "jotaro")]
 
 
 def quiet_night(c, V):
@@ -758,17 +816,32 @@ TALK_MORE = {
     "jotaro": [lambda c: (c.say("Jotaro", "\"How strong is it, really?\""),
                           c.me("\"Strong enough that I never let it touch",
                                "anything I care about.\""),
-                          c.say("Jotaro", "\"...Good answer.\""))],
+                          c.say("Jotaro", "\"...Good answer.\"")),
+               lambda c: (c.say("Jotaro", "\"That guy at the dock.\\| His leg.\\| Was that",
+                                "you?\""),
+                          c.me("\"He pushed the old lady.\""),
+                          c.say("Jotaro", "\"...So you took his LEG?\""),
+                          c.me("\"Only the part below the knee.\\| I'm not a",
+                               "monster.\""))],
     "kakyoin": [lambda c: (c.say("Kakyoin", "\"Hierophant and your Stand... I think they're",
                                  "afraid of each other.\""),
                            c.me("\"Cream isn't afraid of anything.\""),
-                           c.say("Kakyoin", "\"That's exactly what scares Hierophant.\""))],
+                           c.say("Kakyoin", "\"That's exactly what scares Hierophant.\"")),
+                lambda c: (c.say("Kakyoin", "\"When it erases someone...\\| where do they go?\""),
+                           c.me("\"Into the dark space.\\| In pieces.\\| Forever.\""),
+                           c.me("\"...Sometimes I think I can hear them in there.\""),
+                           c.say("Kakyoin", "\"......Please stop smiling when you say that.\""))],
     "joseph": [lambda c: (c.say("Joseph", "\"In my day, Stands didn't EAT things!\""),
                           c.me("\"In your day, there were no Stands.\""),
                           c.say("Joseph", "\"...Touche.\""))],
     "abdul": [lambda c: (c.say("Abdul", "\"Whatever happens, never let that void decide",
                                "for you.\""),
-                         c.me("\"...I'll try.\""))],
+                         c.me("\"...I'll try.\"")),
+              lambda c: (c.say("Abdul", "\"The man who attacked us yesterday... the",
+                               "police found only his shoes.\""),
+                         c.me("\"His feet were in them, right?\""),
+                         c.say("Abdul", "\"......\""),
+                         c.me("\"Then they found more than I left.\""))],
     "polnareff": [lambda c: (c.say("Polnareff", "\"Can it eat my laundry? Asking for a friend.\""),
                              c.me("\"It can.\\| It won't give it back, though.\""))],
     "iggy": [lambda c: (c.narr("Iggy dropped a coffee gum wrapper into the void.",
