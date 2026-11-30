@@ -38,24 +38,31 @@ só sem o painel.
   versão para a 5 (roupas, banho, fantasias, epílogo adulto, quase morte,
   foto em grupo, rostos nas mensagens...).
 - **Cenas** (inglês, como o resto do jogo), disparadas pelos eventos do próprio jogo:
-  - *Hotel Stay*: noites ímpares = cena de romance; pares = cena de "perdedora"
-    (Joseph, Polnareff, Abdul, Iggy, garçom, monólogo).
+  - *Hotel Stay*: noites ímpares = cena de romance; pares = uma de 12 cenas de
+    "perdedora" (Joseph, Polnareff, Abdul, Iggy, garçom, karaokê, foto,
+    ligação para casa, monólogos...).
   - Romance com **Jotaro ou Kakyoin**: em cada cena vale quem tem mais pontos de
     amizade (e está no grupo). 4 cenas para cada.
   - Confissão na noite antes da batalha final (ou no menu pré-batalha final).
   - Valentine próprio: chocolate "de obrigação" para todos, especial para o par.
   - Epílogo próprio, que muda conforme a confissão (e se o Kakyoin sobreviveu).
-  - Conversas com os Cruzados: 1 em 3 vira uma conversa especial da NEET.
+  - Conversas com os Cruzados: 1 em 3 vira uma conversa especial da NEET
+    (3 versões por personagem, sorteadas).
   - Fome/sede: 1 em 3 rende uma fala extra dela.
-  - **Chefes** (22 grupos): fala no começo da luta contra Tower of Gray,
-    Polnareff, Dark Blue Moon, Wheel of Fortune, Ebony Devil, Rubber Soul,
-    J. Geil, Empress, Justice/Enya, Lovers/Steely Dan, The Sun, Death 13,
-    Mariah, Alessi, D'Arby (Atum), Pet Shop, Vanilla Ice, Hol Horse e DIO;
-    The Sun, Death 13 e D'Arby têm mais uma fala quando chegam a 50% de HP.
-  - **Cutscenes**: falas extras no avião, no plano do navio, nos 3 dias de
-    mar, nos camelos, na revelação do Egito, no ônibus para Varanasi, em
-    Calcutá (com o Kakyoin), no quarto (uniforme, "slacking") e com a
-    colegial gamer no Japão.
+  - **Chefes** (38 grupos): fala no começo da luta contra os delinquentes da
+    escola, Tower of Gray, Polnareff (2 lutas), Kakyoin controlado, Dark Blue
+    Moon, Forever, Wheel of Fortune, Ebony Devil, Rubber Soul, J. Geil, Empress,
+    Justice/Enya, Lovers e a revanche contra Steely Dan, Cameo, Midler, The Sun,
+    Death 13, Geb, Anubis, Mariah, Alessi, D'Arby (Atum), Pet Shop, Vanilla Ice,
+    Hol Horse, DIO, os inimigos originais Joey e Vins, e os secretos Kira,
+    Diavolo e Araki. The Sun, Death 13 e D'Arby têm mais uma fala com 50% de HP.
+  - **Cutscenes** (23 momentos): enfermaria da escola, "por que você quer vir
+    com a gente?", dormir na casa dos Joestar e a manhã seguinte, os médicos
+    da Holly, a colegial gamer, o quarto (uniforme, "slacking"), o avião, o
+    plano do navio, os 3 dias de mar, as roupas de banho do Polnareff, o
+    ônibus para Varanasi, Calcutá, o presente do Kakyoin em Karachi, as
+    mansões e os camelos da Arábia, o submarino, o Iggy, a revelação do
+    Egito, as compras em Edfu, o café do D'Arby e o pôquer.
   - **Eventos**: cerejas do Kakyoin, cigarro do Jotaro, comida do Tonio,
     mal-estar e voltar ao uniforme.
 
@@ -148,14 +155,14 @@ arquivos novos/alterados: `RPG_RT.ldb`, os mapas alterados, `EasyRPG.ini`,
 imagens do painel e da NEET, CharSets). Para instalar, extraia o zip por cima da pasta do jogo (faça backup
 do `RPG_RT.ldb` original) e abra com o EasyRPG Player.
 
-O mod usa IDs novos, depois dos existentes: variáveis 3341–3350 (NEET) e
-3351–3383 (painel), interruptor 1301, eventos comuns 202–205 (NEET Confession,
+O mod usa IDs novos, depois dos existentes: variáveis 3341–3351 (NEET) e
+3352–3384 (painel), interruptor 1301, eventos comuns 202–205 (NEET Confession,
 Night, Valentine, Future) e 206–207 (HUD Update/Cleanup), imagens 38–49, duas
 páginas no fim de cada grupo de inimigos. Eventos originais alterados:
 Hotel Stay (164), Pre-Decisive Battle (84), Valentine (19), Future (39),
 Talk with X (86–91), Got Hungry/Thirsty (59/60), Cherry (106), Jotaro's
 cigarette (63), Tonio's Food (147), Feeling Sickly (131), Change into Uniform
-(43), mais páginas novas em 22 grupos de chefes e falas em 10 cutscenes.
+(43), mais páginas novas em 38 grupos de chefes e falas em 23 cutscenes.
 
 ## Sprites novos
 

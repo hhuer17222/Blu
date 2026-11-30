@@ -710,6 +710,289 @@ EXTRA_CES = [(106, e_cherry, 2), (63, e_cigarette, 2), (147, e_tonio, 2),
              (131, e_sickly, 1), (43, e_uniform, 2)]
 
 
+# =============================================================== more dialogue
+
+# ---- more bosses -------------------------------------------------------------
+
+def b_delinquents(c):
+    c.me("\"(Delinquents.\\| My natural predators.)\"")
+
+
+def b_forever(c):
+    c.say("Forever", "\"Uki! Uki uki!\"")
+    c.me("\"(An orangutan that hijacked a whole ship.\\| He has",
+         "better social skills than me.)\"")
+
+
+def b_cameo(c):
+    c.say("Cameo", "\"I'll grant you three wishes!\"")
+    c.me("\"Wish one: everybody stops looking at me.\\| Wish",
+         "two: a lifetime of instant ramen.\"")
+    c.me("\"Wish three... um...\\| Can I save it for later?\"")
+
+
+def b_midler(c):
+    c.me("\"(A Stand that turns into anything...\\| Mine would",
+         "turn into a blanket.\\| And stay there.)\"")
+
+
+def b_geb(c):
+    c.me("\"(A blind assassin who hears everything...)\"")
+    c.me("\"(Okay. Don't breathe. Don't move.\\| Being",
+         "unnoticed is the one thing I'm a pro at.)\"")
+
+
+def b_anubis(c):
+    c.say("Anubis", "\"My blade remembers every move it sees!\"")
+    c.me("\"Mine would just remember me pressing 'Continue'",
+         "for twelve hours.\"")
+
+
+def b_fleshbud(c):
+    c.me("\"(He's being controlled...\\| I know that look.\\| I've",
+         "seen it in the mirror after a 30-hour game.)\"")
+
+
+def b_polnareff_3(c):
+    c.me("\"(He took off his armor to go faster...)\"")
+    c.me("\"(I'd take off my hoodie too, but then I'd have",
+         "to make eye contact with the world.)\"")
+
+
+def b_dan_revenge(c):
+    c.say("Steely Dan", "\"W-wait! Let's talk about this!\"")
+    c.me("\"You made me carry your bags.\\| You made me buy",
+         "you snacks.\\| I've been waiting for this.\"", face=F_SMUG)
+
+
+def b_joey(c):
+    c.say("Joey", "\"Come play with my dolls!\"")
+    c.me("\"I... used to collect figurines.\\| ...This is",
+         "making me reconsider my whole life.\"")
+
+
+def b_vins(c):
+    c.me("\"A vampire who hates the sun...\\| Finally, someone",
+         "who understands my lifestyle.\"")
+    c.me("\"...Still gonna punch you, though.\"")
+
+
+def b_araki(c):
+    c.me("\"Wait...\\| are you the guy who draws... everything?\"")
+    c.me("\"Could you draw me... a little prettier?\\| Maybe",
+         "with less eye bags?\"")
+    c.say("???", "\"......\"")
+    c.me("\"...That's a no, isn't it.\"")
+
+
+def b_kira(c):
+    c.say("Killer Queen", "\"...\"")
+    c.me("\"(Its user just wants a quiet life, with no",
+         "stress and plenty of sleep...)\"")
+    c.me("\"(...Same, man.\\| Same.)\"")
+
+
+def b_diavolo(c):
+    c.me("\"(He skips time...\\| I do that too.\\| It's called",
+         "a nap.)\"")
+
+
+MORE_BOSSES = {
+    11: (b_delinquents, None), 104: (b_forever, None), 27: (b_cameo, None),
+    29: (b_midler, None), 33: (b_geb, None), 39: (b_anubis, None), 40: (b_anubis, None),
+    86: (b_fleshbud, None), 94: (b_polnareff_3, None), 221: (b_dan_revenge, None),
+    109: (b_joey, None), 157: (b_joey, None), 46: (b_vins, None), 78: (b_araki, None),
+    80: (b_kira, None), 75: (b_diavolo, None),
+}
+
+
+# ---- more cutscenes ----------------------------------------------------------
+
+def a_why_come(c):
+    c.me("\"(Because if I go back to my room now...\\| I'll",
+         "never come out again.)\"")
+
+
+def a_stay_night(c):
+    c.me("\"(A sleepover.\\| At a stranger's house.\\| ...My",
+         "heart can't take this.)\"")
+
+
+def a_morning(c):
+    c.me("\"It's... 7 AM.\\| I usually go to bed around now.\"")
+
+
+def a_iggy_people(c):
+    c.me("\"...Finally.\\| Someone who gets me.\"")
+
+
+def a_swimsuits(c):
+    c.me("\"I'll be under the umbrella.\\| Fully clothed.",
+         "Forever.\"")
+
+
+def a_karachi_gift(c):
+    c.me("\"F-for me?!\"", face=F_BLUSH)
+    c.me("\"(Nobody's bought me a present since my grandma",
+         "got me a Game Boy...)\"")
+
+
+def a_submarine(c):
+    c.me("\"(Dark. Cramped. Nobody can see me.)\"")
+    c.me("\"(...I love it in here.)\"", face=F_SMUG)
+
+
+def a_poker(c):
+    c.me("\"Only the video game version.\\| ...I beat it on",
+         "hard mode.\"")
+
+
+def a_darby_cafe(c):
+    c.me("\"(Betting your soul on a game...\\| That's just an",
+         "arcade machine with extra steps.)\"")
+
+
+def a_school_nurse(c):
+    c.me("\"(School.\\| The place I swore I'd never set foot",
+         "in again.\\| And now there's a Stand fight in it.)\"")
+
+
+def a_mansions(c):
+    c.me("\"(Imagine how many rooms you could hide in.)\"")
+
+
+def a_holly_doctors(c):
+    c.me("\"(Miss Holly smiled at me like I wasn't weird at",
+         "all...)\"")
+    c.me("\"(...I'm going to save her.\\| I have to.)\"")
+
+
+def a_shopping(c):
+    c.me("\"Shopping...\\| with people...\\| in public...\"")
+    c.me("\"...Can I wait at the hotel?\"")
+
+
+MORE_ANCHORS = [
+    (25, "Why do you want to come with us?", a_why_come),
+    (25, "It's gotten pretty late", a_stay_night),
+    (25, "Oh, look who's up!", a_morning),
+    (192, "not so much a fan of people", a_iggy_people),
+    (40, "I bought some swimsuits just in case", a_swimsuits),
+    (126, "Why don't I get you something to", a_karachi_gift),
+    (179, "So this is how we're crossing the Red Sea?", a_submarine),
+    (308, "Do you know how to play poker?", a_poker),
+    (247, "I consider myself a pretty lucky", a_darby_cafe),
+    (10, "I won't let you harm this nurse!", a_school_nurse),
+    (141, "They're all mansions!", a_mansions),
+    (29, "These doctors from the Speedwagon Foundation will tend", a_holly_doctors),
+    (211, "Hey, you guys wanna do some shopping?", a_shopping),
+]
+
+
+# ---- more hotel nights ---------------------------------------------------------
+
+def banter_abdul_cook(c):
+    c.say("Abdul", "\"Magician's Red can grill a perfect steak.\"")
+    c.me("\"Can it reheat convenience store bento?\"")
+    c.say("Abdul", "\"...It can.\\| But I refuse.\"")
+    c.fp("abdul")
+
+
+def banter_polnareff_toilet(c):
+    c.say("Polnareff", "\"Mademoiselle, whatever you do...\\| never trust",
+          "a toilet in a foreign country.\"")
+    c.me("\"(...I am now afraid of a brand new thing.)\"", face=F_PANIC)
+    c.fp("polnareff")
+
+
+def banter_joseph_photo(c):
+    c.say("Joseph", "\"Smile for the photo, kid!\"")
+    c.me("\"I don't do photos.\\| They steal your soul.\"")
+    c.say("Joseph", "\"That's not how Hermit Purple works!\"")
+    c.fp("joseph")
+
+
+def banter_iggy_lap(c):
+    c.narr("Iggy fell asleep on your lap.")
+    c.me("\"(Don't move.\\| Don't breathe.\\| This is the closest",
+         "thing to a friendship I've had in years.)\"", face=F_TEARY)
+    c.fp("iggy")
+
+
+def banter_karaoke(c):
+    c.say("Joseph", "\"Kid! Karaoke night! You're up first!\"")
+    c.me("\"I would rather fight DIO.\\| Alone.\\| Right now.\"", face=F_PANIC)
+    c.fp("joseph")
+
+
+def banter_call_home(c):
+    c.me("\"(I called home from the front desk today.)\"")
+    c.me("\"(Mom cried.\\| Then she asked if I was eating",
+         "vegetables.)\"")
+    c.me("\"(...I lied.\\| But I think she was happy.)\"")
+
+
+MORE_BANTER = [("abdul", banter_abdul_cook), ("polnareff", banter_polnareff_toilet),
+               ("joseph", banter_joseph_photo), ("iggy", banter_iggy_lap),
+               ("joseph", banter_karaoke), (None, banter_call_home)]
+
+
+# ---- more chats with each Crusader (one is picked at random) -----------------
+
+TALK_VARIANTS = {
+    "jotaro": [
+        lambda c: (c.say("Jotaro", "\"...You're walking behind me again.\""),
+                   c.me("\"It's the safest spot.\\| You're like a wall.\\| A",
+                        "big, grumpy wall.\""),
+                   c.say("Jotaro", "\"......\"")),
+        lambda c: (c.me("\"Jotaro... what do you do for fun?\""),
+                   c.say("Jotaro", "\"...Marine biology.\""),
+                   c.me("\"...Oh.\\| That's actually really cool.\""),
+                   c.say("Jotaro", "\"...Hn.\"")),
+    ],
+    "kakyoin": [
+        lambda c: (c.say("Kakyoin", "\"Want to trade? My last cherry for your",
+                         "last chip.\""),
+                   c.me("\"...That's the nicest offer anyone's made me all",
+                        "year.\"", face=F_BLUSH)),
+        lambda c: (c.say("Kakyoin", "\"You talk a lot more than when we met.\""),
+                   c.me("\"Don't tell anyone.\\| I have a reputation.\"")),
+    ],
+    "joseph": [
+        lambda c: (c.say("Joseph", "\"Your next line is: 'Mr. Joestar, you're so",
+                         "cool!'\""),
+                   c.me("\"Mr. Joestar, you're so co-\\| ...Hey!\"")),
+        lambda c: (c.say("Joseph", "\"At your age, I was fighting ancient",
+                         "super-beings!\""),
+                   c.me("\"At my age, I was fighting the final boss of",
+                        "Dragon Quest III.\\| Same thing.\"")),
+    ],
+    "abdul": [
+        lambda c: (c.say("Abdul", "\"Shall I teach you to meditate?\""),
+                   c.me("\"I already lie perfectly still for fourteen hours",
+                        "a day.\""),
+                   c.say("Abdul", "\"...That is not the same thing.\"")),
+        lambda c: (c.say("Abdul", "\"Fortune favors the bold.\""),
+                   c.me("\"Then fortune and I aren't on speaking terms.\"")),
+    ],
+    "polnareff": [
+        lambda c: (c.say("Polnareff", "\"Look at my hair! Magnifique, non?\""),
+                   c.me("\"How long does it take?\""),
+                   c.say("Polnareff", "\"Two hours every morning!\""),
+                   c.me("\"(Two hours of sleep, wasted.\\| Unforgivable.)\"")),
+        lambda c: (c.say("Polnareff", "\"Mademoiselle, you're as pale as a ghost!\""),
+                   c.me("\"Thanks.\\| I worked hard on it.\"")),
+    ],
+    "iggy": [
+        lambda c: (c.narr("Iggy sniffed your hoodie... and sneezed."),
+                   c.me("\"...That's fair.\"")),
+        lambda c: (c.me("\"Iggy... want to be friends?\""),
+                   c.say("Iggy", "\"*Pfft*\""),
+                   c.me("\"...I'll take that as a 'maybe'.\"")),
+    ],
+}
+
+
 # =============================================================== common events
 
 class Ids:
@@ -816,7 +1099,7 @@ def ce_night(V, ce_confess):
     c.end_if()
     # otherwise: banter, cycling through the list
     c.if_var(V["done"], 0, 0)
-    for i, (who, scene) in enumerate(BANTER):
+    for i, (who, scene) in enumerate(BANTER + MORE_BANTER):
         c.if_var(V["banter"], 0, i)
         if who:
             c.if_actor(ACT[who], has_else=True)
@@ -828,7 +1111,7 @@ def ce_night(V, ce_confess):
             scene(c)
         c.end_if()
     c.var(V["banter"], 1, 0, 1)
-    c.var(V["banter"], 5, 0, len(BANTER))
+    c.var(V["banter"], 5, 0, len(BANTER + MORE_BANTER))
     c.end_if()
     c.end_if()
     return c.list
@@ -1137,6 +1420,18 @@ def append_neet(cmds, new_cmds, roll_var, chance=3):
     return cmds + c.list
 
 
+def talk_cmds(who, V):
+    """One of the chats for this Crusader, picked at random."""
+    options = [TALKS[who]] + TALK_VARIANTS.get(who, [])
+    c = Story()
+    c.rand(V["roll2"], 0, len(options) - 1)
+    for i, fn in enumerate(options):
+        c.if_var(V["roll2"], 0, i)
+        fn(c)
+        c.end_if()
+    return c.list
+
+
 def story_cmds(fn):
     c = Story()
     fn(c)
@@ -1148,7 +1443,7 @@ def story_cmds(fn):
 def patch_db(db, stats):
     ids = Ids(db)
     V = {k: ids.var(f"NEET {k}") for k in
-         ("nights", "done", "tmp", "target", "confessed", "banter", "roll", "battle",
+         ("nights", "done", "tmp", "target", "confessed", "banter", "roll", "roll2", "battle",
           "jotaro_stage", "kakyoin_stage")}
     ces = db.find("commonevents")
     by_id = {int(c.get("id")): c for c in ces}
@@ -1188,7 +1483,7 @@ def patch_db(db, stats):
     # talks: 1 in 3 chance of a NEET chat instead
     for ce_id, who in CE_TALK.items():
         orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
-        set_commands(by_id[ce_id], wrap_for_neet(orig, story_cmds(TALKS[who]), V["roll"]))
+        set_commands(by_id[ce_id], wrap_for_neet(orig, talk_cmds(who, V), V["roll"]))
 
     for ce_id, quip in ((CE_HUNGRY, quip_hungry), (CE_THIRSTY, quip_thirsty)):
         orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
@@ -1200,7 +1495,7 @@ def patch_db(db, stats):
 
     # bosses: a page at battle start, and one once below half HP
     troops = {int(t.get("id")): t for t in db.find("troops")}
-    for tid, (start, mid) in BOSSES.items():
+    for tid, (start, mid) in {**BOSSES, **MORE_BOSSES}.items():
         pages = troops[tid].find("pages")
         c = Story()
         c.var(V["battle"], 0, 0, 0)
@@ -1260,7 +1555,7 @@ def insert_after_message(cmds, anchor, scene_cmds):
 
 def patch_map(root, stats, map_id=None):
     changed = False
-    anchors = [(a, story_cmds(fn)) for m, a, fn in ANCHORS if m == map_id]
+    anchors = [(a, story_cmds(fn)) for m, a, fn in ANCHORS + MORE_ANCHORS if m == map_id]
     for lst in root.iter("event_commands"):
         cmds = [cmd_tuple(e) for e in lst]
         new, n1 = clone_look_blocks(cmds)
