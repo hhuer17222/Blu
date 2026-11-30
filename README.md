@@ -151,6 +151,12 @@ só sem o painel.
   Burst/Gleam/Gale, o grito do Stand → silêncio) e o Steel explica, na cena
   inicial, que existe outro Cream servindo o DIO.
 
+### Extras
+
+- **Baú no quarto inicial** (ao lado do pé da cama) com **99 Badges of Honor**.
+  Usar uma pelo menu de itens ensina uma técnica de Stand extra sorteada.
+  Abre uma vez só (interruptor 1302).
+
 ## Estrutura
 
 ```
@@ -161,6 +167,7 @@ tools/neet_mod.py          opção de aparência 5 + cenas + romance
 tools/ai_to_sprite.py      converte ilustração de IA para pixel art do jogo
 tools/cream_assets.py      carta e tabela de golpes do Cream
 tools/cream_mod.py         Cream como Stand jogável (herói 82) + Vazio + cenas
+tools/extras_mod.py        extras (baú com 99 Badges of Honor no quarto inicial)
 tools/shot.sh              roda o EasyRPG sem tela (Xvfb) e tira prints para teste
 tools/charset_builder.py   gerador de CharSets no estilo do jogo
 sprites/specs/*.json       definição de cada personagem (cabeça em ASCII + cores)
