@@ -115,7 +115,7 @@ só sem o painel.
   | 6 | Devour | Short; **absorve o HP** causado |
   | 8 | Cream II | Short; ignora defesa; Fear + Weak |
   | 5 | Ride | voa dentro do vazio (ver acima) |
-  | 12 | **Into the Void** (novo) | esconde-se no vazio: estado "Void", recupera 15% HP/turno por 3 turnos |
+  | 12 | **Into the Void** (novo) | esconde-se no vazio: cura HP (escala com Spirit) e remove Fear, Weak, Bleeding, Poison e Dizzy |
   | 15 | Cream III | Short; ignora defesa; Fear + Weak + Bleeding |
   | 19 | Spit Out | **Middle**; arremessa o que o vazio engoliu |
   | 20 | Annihilate | Short; ignora defesa; 130 de poder |

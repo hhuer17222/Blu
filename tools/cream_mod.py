@@ -98,6 +98,7 @@ TUNING = {   # Cream skill name -> overrides
     "Event Horizon": dict(scope=1, power=60, states={ST_FEAR, ST_WEAK, ST_BLEED}),
 }
 INTO_VOID_LEVEL = 12
+INTO_VOID_CURES = {2, 9, 10, 36, 39}   # Poison, Dizzy, Fear, Bleeding, Weak
 RIDE_SKILL, RIDE_LEVEL = 612, 5   # the game's "Ride" (Howlin' Wolf, Wildhearts)
 STAT_BLEND = 36                   # Hino, short-range Special: Cream = Power + Special
 DEF_FACTOR = 0.85                 # erasing everything leaves the user exposed
@@ -341,18 +342,20 @@ def add_into_void(db, state_id):
     e = copy.deepcopy(src)
     new_id = len(skills) + 1
     e.set("id", f"{new_id:04d}")
-    for k, v in dict(name="Into the Void", type="0", sp_cost="20", scope="2", power="0",
-                     physical_rate="0", magical_rate="0", variance="0", hit="100",
-                     affect_hp="F", affect_sp="F", affect_attack="F", affect_defense="F",
+    # RPG Maker 2000 cannot make a self-targeted skill *inflict* a state (that
+    # flag is RPG2003-only): on yourself, listed states are *removed*. So Into
+    # the Void heals (scales with Spirit) and shakes off Cream-like ailments.
+    for k, v in dict(name="Into the Void", type="0", sp_cost="20", scope="2", power="60",
+                     physical_rate="0", magical_rate="6", variance="2", hit="100",
+                     affect_hp="T", affect_sp="F", affect_attack="F", affect_defense="F",
                      affect_spirit="F", affect_agility="F", absorb_damage="F",
-                     ignore_defense="F", reverse_state_effect="T",
-                     animation_id=str(ANIM_ERASE)).items():
+                     ignore_defense="F", animation_id=str(ANIM_ERASE)).items():
         if e.find(k) is not None:
             e.find(k).text = v
-    e.find("description").text = "Hides inside the void. Recovers 15% HP per turn."
+    e.find("description").text = "Hides in the void: heals, cures Fear/Weak/Bleeding/Poison."
     e.find("using_message1").text = " hid inside the void!"
     e.find("using_message2").text = None
-    set_flags(e, "state_effects", {state_id})
+    set_flags(e, "state_effects", INTO_VOID_CURES)
     set_flags(e, "attribute_effects", set())
     skills.append(e)
     return new_id
