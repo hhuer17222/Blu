@@ -1183,8 +1183,9 @@ def stand_choice(cmds, mapper):
                 i += 1
                 continue
             yes = next(j for j in range(k, end) if out[j][0] == 20140 and out[j][2] == "Yes")
-            no = next(j for j in range(yes, end) if out[j][0] == 20140 and out[j][1] == out[yes][1])
+            no = next(j for j in range(yes + 1, end) if out[j][0] == 20140 and out[j][1] == out[yes][1])
             yes_body = [mapper.cmd(*c) for c in out[yes + 1:no]]
+            assert yes_body, "empty Yes body"
             pic = mapper.cmd(*out[k])
             d = ind + 1
             c = Story()
@@ -1195,7 +1196,7 @@ def stand_choice(cmds, mapper):
             c.add(10140, [2], "Yes/No")
             c.add(20140, [0], "Yes")
             case = [(20140, ind, "???", [3]), (pic[0], d, pic[2], pic[3])] + shifted(c.list, d)
-            case += [(cc, dd - out[yes][1] + d + 1, ss, pp) for cc, dd, ss, pp in yes_body]
+            case += [(cc, dd - out[yes][1] + d, ss, pp) for cc, dd, ss, pp in yes_body]
             case += [(20140, d, "No", [1]), (11130, d + 1, "", [pic[3][0]]), (10, d + 1, "", []),
                      (20141, d, "", []), (10, d, "", [])]
             out[i] = (code, ind, "Short/Middle/Long/???", p)
