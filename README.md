@@ -110,7 +110,7 @@ só sem o painel.
 
   | Nível | Golpe | Efeito | Animação |
   |---|---|---|---|
-  | — | ataque normal | | caveira avança e fecha a mandíbula (sai o "golpe de caratê") |
+  | — | ataque normal | arma própria "Cream" (antes herdava a arma "Red Garland") | **golpe de caratê**: a caveira se ergue e a mão em lâmina desce num rastro branco, com impacto e sangue |
   | 1 | Void Bite | Short; Bleeding | mandíbulas + sangue + GAON vermelho |
   | 3 | Erasure | Short; **ignora defesa**; Weak | esfera do vazio atravessa o alvo |
   | 5 | Ride | voa dentro do vazio (ver acima) | |
@@ -125,9 +125,17 @@ só sem o painel.
   | 30 | Void Sphere | **Long**; Fear | os olhos espiam do vazio, a esfera rola |
   | 50 | Event Horizon | poder 60 em **todos**, ignora defesa, Fear + Weak + Bleeding | tentáculos e esfera na tela toda |
 
-  As animações (`tools/cream_battle.py`) usam a arte do próprio jogo: as manchas,
-  anéis, tentáculos e a caveira roxa de `ankoku.png`, as letras "GAON" de
-  `gaon.png` (o som do Cream no mangá), o impacto vermelho e a gota de sangue.
+  As animações (`tools/cream_battle.py`) usam a arte do próprio jogo:
+  - as manchas, os anéis, os tentáculos e a caveira roxa de `ankoku.png`;
+  - as letras "GAON" de `gaon.png` (o som do Cream no mangá);
+  - os rastros de corte de `blade2`/`bladed1` (o golpe de caratê);
+  - o sangue da mordida do Wildhearts (`wildbite`);
+  - a bocarra de dentes de `etc purple`.
+
+  As Erasures começam com o golpe de caratê e depois a esfera rola pelo ponto
+  atingido. Neste jogo o Stand é um equipamento do tipo arma: o Cream tem a
+  arma "Cream" (o Red Garland aparecia no status e dava a animação do ataque),
+  e as mensagens das técnicas não falam mais "Red Garland!" nem em socos.
 - **Situações de luta** (28, só com o usuário do Cream no grupo): a condição da
   luta dispara o que o Cream faria ali, sem perguntar.
   - Hol Horse, N'Doul, Pet Shop e The Sun ficam longe; a esfera do vazio vai

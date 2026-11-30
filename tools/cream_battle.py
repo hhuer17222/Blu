@@ -10,12 +10,11 @@ own head with Cream as an offering of blood to DIO, and said he would scatter
 the Crusaders into the dark space "one by one".
 
 What this adds (run after cream_mod.py, it looks Cream's skills up by name):
-  * Battle/cream-fx.png: the game's darkness blobs, rings, tendrils and skull
-    (ankoku.png), its GAON lettering (gaon.png), red impact and blood drop,
-    plus jaws, peeking eyes, the erased path and debris in the same palette.
-  * Eleven battle animations built from the game's own dark/skull/GAON art,
-    one per kind of Cream attack, including its normal attack (a skull lunge
-    and jaw snap instead of the borrowed karate chop).
+  * Battle/cream-fx.png: cells taken from the game's battle sheets (see
+    draw_cells), plus peeking eyes, the erased path and debris.
+  * Eleven battle animations built from the game's own art (darkness, skull,
+    GAON, slash streaks, blood, a toothed maw), one per kind of Cream attack.
+    The normal attack is Cream's karate chop: a knife-hand coming straight down.
   * Two skills that run battle events (switch skills):
       Scatter into Darkness (lv 10): executes every enemy at 25% HP or less;
         on bosses it only gnaws 15% of what they have left.
@@ -55,12 +54,15 @@ ACT_JOSEPH, ACT_POLNAREFF, ACT_KAKYOIN, ACT_ABDUL = 2, 5, 4, 3
 
 
 # =============================================================== graphic
-# One sheet (Battle/cream-fx.png) built mostly from the game's own battle art:
-# the purple "darkness" blobs, rings, tendrils and the skull (Cream has a
-# skull face) from ankoku.png, the "GAON" lettering and sphere from gaon.png,
-# the red impact from dageki.png and the blood drop from absord.png. Only the
-# jaws, the peeking eyes, the erased-path streak and the debris are drawn here,
-# in the same purple/black palette.
+# One sheet (Battle/cream-fx.png) built from the game's own battle art:
+#   ankoku.png   purple darkness: orb, blobs, ring, bursts, tendrils, skull
+#                (Cream has a skull face)
+#   gaon.png     the "GAON" lettering (Cream's sound in the manga), + a red copy
+#   blade2/bladed1.png  slash streaks: the vertical one is Cream's karate chop
+#   wildbite.png red blood bursts and drops (Wildhearts' bite)
+#   etc purple.png      a black maw lined with teeth
+#   dageki.png   white impact star
+# Only the peeking eyes, the erased-path streak and the debris are drawn here.
 
 VOID = (16, 0, 24)
 RIM = (96, 16, 128)
@@ -69,17 +71,19 @@ TEETH = (236, 232, 214)
 BLOOD = (150, 6, 18)
 BLOOD2 = (210, 24, 30)
 
-# cell index in cream-fx.png -> (source sheet, source cell) or None = drawn here
-C_GAON = 0             # 0-4: the five GAON letterings
-C_ORB, C_BLOB, C_BLOB2, C_RAGGED, C_RING = 5, 6, 7, 8, 9
-C_SKULL, C_SKULL_OPEN, C_BURST, C_BURST_S, C_TENDRILS = 10, 11, 12, 13, 14
-C_GAON_RED, C_IMPACT, C_DROP, C_STAR = 15, 16, 17, 18
-C_JAWS_OPEN, C_JAWS_SHUT, C_EYES, C_STREAK, C_DEBRIS, C_SPHERE = 19, 20, 21, 22, 23, 24
+C_GAON = 0                  # 0-2: GAON letterings
+C_GAON_RED = 3
+C_ORB, C_BLOB, C_BLOB2, C_RAGGED, C_RING = 4, 5, 6, 7, 8
+C_SKULL, C_SKULL_OPEN, C_BURST, C_BURST_S, C_TENDRILS = 9, 10, 11, 12, 13
+C_MAW, C_CHOP, C_CHOP_THIN, C_SLASH = 14, 15, 16, 17
+C_BLOOD, C_BLOOD_S, C_DROP, C_STAR = 18, 19, 20, 21
+C_EYES, C_STREAK, C_DEBRIS = 22, 23, 24
 SOURCES = {C_ORB: ("ankoku", 13), C_BLOB: ("ankoku", 10), C_BLOB2: ("ankoku", 11),
            C_RAGGED: ("ankoku", 12), C_RING: ("ankoku", 6), C_SKULL: ("ankoku", 7),
            C_SKULL_OPEN: ("ankoku", 8), C_BURST: ("ankoku", 5), C_BURST_S: ("ankoku", 2),
-           C_TENDRILS: ("ankoku", 9), C_IMPACT: ("dageki", 14), C_DROP: ("absord", 2),
-           C_STAR: ("dageki", 6), C_SPHERE: ("gaon", 5)}
+           C_TENDRILS: ("ankoku", 9), C_MAW: ("etc purple", 12), C_CHOP: ("blade2", 9),
+           C_CHOP_THIN: ("bladed1", 8), C_SLASH: ("bladed1", 2), C_BLOOD: ("wildbite", 7),
+           C_BLOOD_S: ("wildbite", 6), C_DROP: ("wildbite", 2), C_STAR: ("dageki", 6)}
 
 
 def cell_box(i):
@@ -90,11 +94,12 @@ def draw_cells(game):
     def sheet_of(name):
         im, key = open_keyed(os.path.join(game, "Battle", name + ".png"))
         return normalise_key(im, key)
-    src = {n: sheet_of(n) for n in ("gaon", "ankoku", "dageki", "absord")}
+    src = {n: sheet_of(n) for n in ("gaon", "ankoku", "dageki", "blade2", "bladed1", "wildbite", "etc purple")}
     out = Image.new("RGB", (480, 480), KEY)
-    out.paste(src["gaon"].crop((0, 0, 480, 96)), (0, 0))
+    out.paste(src["gaon"].crop((0, 0, 288, 96)), (0, 0))
     for dst, (name, idx) in SOURCES.items():
-        x, y = cell_box(idx)
+        cols = src[name].width // CELL
+        x, y = (idx % cols) * CELL, (idx // cols) * CELL
         out.paste(src[name].crop((x, y, x + CELL, y + CELL)), cell_box(dst))
     red = src["gaon"].crop((96, 0, 192, 96))
     px = red.load()
@@ -110,17 +115,6 @@ def draw_cells(game):
         x, y = cell_box(i)
         return x + 48, y + 48
 
-    for i, gap in ((C_JAWS_OPEN, 24), (C_JAWS_SHUT, 2)):
-        cx, cy = at(i)
-        d.rectangle((cx - 42, cy - 8 - gap, cx + 42, cy + 8 + gap), fill=VOID)
-        d.rectangle((cx - 42, cy - 28 - gap, cx + 42, cy - 8 - gap), fill=RIM)
-        d.rectangle((cx - 42, cy + 8 + gap, cx + 42, cy + 28 + gap), fill=RIM)
-        for k in range(8):
-            x0 = cx - 42 + k * 10.5
-            d.polygon([(x0, cy - 8 - gap), (x0 + 10, cy - 8 - gap), (x0 + 5, cy + 5 - gap)], fill=TEETH)
-            d.polygon([(x0 + 5, cy + 8 + gap), (x0 + 15, cy + 8 + gap), (x0 + 10, cy - 5 + gap)], fill=TEETH)
-        for yy in (cy - 28 - gap, cy + 28 + gap):
-            d.line((cx - 42, yy, cx + 42, yy), fill=RIM2, width=2)
     cx, cy = at(C_EYES)
     d.ellipse((cx - 40, cy - 40, cx + 40, cy + 40), fill=RIM)
     d.ellipse((cx - 35, cy - 35, cx + 35, cy + 35), fill=VOID)
@@ -142,7 +136,7 @@ def draw_cells(game):
 # =============================================================== animations
 
 def cell(cid, x=0, y=0, zoom=100, trans=0):
-    return (cid, x, y, zoom, trans)
+    return (cid, x, y, zoom, max(0, min(100, trans)))
 
 
 def lerp(a, b, k, n):
@@ -180,72 +174,95 @@ def anim_xml(aid, name, frames, timings, position=1, scope=0):
     return a
 
 
-BLACK, RED, PURPLE = (0, 0, 0), (31, 0, 2), (12, 0, 18)
+BLACK, RED, PURPLE, WHITE = (0, 0, 0), (31, 0, 2), (12, 0, 18), (31, 31, 31)
 
 
 def fade(cells_fn, n):
     return [cells_fn(k, lerp(0, 100, k, n)) for k in range(n)]
 
 
+def chop(f, x=0, big=1.0, skull=True):
+    """Cream's karate chop: the skull rears up, the knife-hand comes straight
+    down in a white streak, impact, blood."""
+    for k in range(3):
+        cells = [cell(C_SKULL, x - 30, -70, 120 * big, lerp(70, 30, k, 3))] if skull else []
+        cells.append(cell(C_CHOP_THIN, x, -90 + k * 10, 160 * big, lerp(60, 20, k, 3)))
+        f.append(cells)
+    for k in range(3):
+        f.append(([cell(C_SKULL, x - 30, -70, 120 * big, 40)] if skull else []) +
+                 [cell(C_CHOP, x, lerp(-60, 0, k, 3), 200 * big)])
+    f.append([cell(C_CHOP, x, 0, 220 * big, 30), cell(C_STAR, x, 10, 160 * big), cell(C_BLOOD_S, x, 10, 140 * big)])
+    f.append([cell(C_CHOP, x, 0, 220 * big, 70), cell(C_STAR, x, 10, 200 * big, 30), cell(C_BLOOD, x, 10, 160 * big)])
+    return 7          # frame of the impact
+
+
 def a_strike():
-    """Normal attack: the skull lunges in and snaps its jaws."""
-    f = [[cell(C_SKULL_OPEN, lerp(-70, 0, k, 3), -10, lerp(90, 170, k, 3), lerp(60, 0, k, 3))] for k in range(3)]
-    f.append([cell(C_SKULL, 0, -10, 180), cell(C_BURST, 0, 4, 160)])
-    f.append([cell(C_SKULL, 0, -10, 180, 40), cell(C_IMPACT, 0, 4, 120), cell(C_BURST, 0, 4, 200)])
-    f += fade(lambda k, t: [cell(C_IMPACT, 0, 4, 130, t), cell(C_BURST_S, 0, 4, lerp(200, 320, k, 5), t),
-                            cell(C_DROP, 18, 12 + k * 5, 110, t)], 5)
-    return f, [(1, "Breath", 0, BLACK, 0, 0), (4, "Bite", 1, RED, 20, 0)]
+    """Normal attack: Cream's karate chop."""
+    f = []
+    hit = chop(f)
+    f += fade(lambda k, t: [cell(C_BLOOD, 0, 10, 160, t), cell(C_DROP, 16, 14 + k * 6, 120, t),
+                            cell(C_DROP, -14, 10 + k * 5, 90, t)], 5)
+    return f, [(1, "Breath", 0, BLACK, 0, 0), (4, "Sword2", 0, BLACK, 0, 0),
+               (hit, "Blow3", 1, RED, 24, 1)]
 
 
 def a_bite():
-    f = [[cell(C_SKULL_OPEN, 0, -24, lerp(100, 200, k, 3), lerp(60, 0, k, 3))] for k in range(3)]
-    f += [[cell(C_JAWS_OPEN, 0, 0, lerp(70, 120, k, 3), lerp(50, 0, k, 3)),
-           cell(C_SKULL_OPEN, 0, -50, 200, 40)] for k in range(3)]
-    f += [[cell(C_JAWS_SHUT, 0, 0, 120), cell(C_IMPACT, 0, 0, 90)]] * 2
-    f += fade(lambda k, t: [cell(C_IMPACT, 0, 0, 100, t), cell(C_DROP, -20, 8 + k * 5, 80, t),
-                            cell(C_DROP, 22, 4 + k * 6, 60, t), cell(C_GAON_RED, 34, -44, 90, t)], 8)
-    return f, [(1, "Breath", 0, BLACK, 0, 0), (7, "Bite", 1, RED, 31, 0), (8, "gaon", 0, BLACK, 0, 0)]
+    f = [[cell(C_SKULL_OPEN, 0, -40, lerp(100, 190, k, 3), lerp(60, 0, k, 3))] for k in range(3)]
+    f += [[cell(C_MAW, 0, 0, lerp(60, 170, k, 4), lerp(40, 0, k, 4)), cell(C_SKULL_OPEN, 0, -60, 190, 40)]
+          for k in range(4)]
+    f += [[cell(C_MAW, 0, 0, 150), cell(C_BLOOD, 0, 0, 180), cell(C_STAR, 0, 0, 180)]]
+    f += fade(lambda k, t: [cell(C_BLOOD, 0, 0, 190, t), cell(C_DROP, -24, 10 + k * 6, 120, t),
+                            cell(C_DROP, 26, 4 + k * 7, 100, t), cell(C_GAON_RED, 36, -50, 110, t)], 8)
+    return f, [(1, "Breath", 0, BLACK, 0, 0), (8, "Bite", 1, RED, 31, 1), (9, "gaon", 0, BLACK, 0, 0)]
 
 
 def a_erase(scale):
+    """Chop, then the void sphere rolls through where it landed."""
     f = []
-    n = 10
+    hit = chop(f, 0, 0.8 * scale + 0.2, skull=False)
+    n = 8
     for k in range(n):
         x = lerp(-170, 0, k, n)
-        f.append([cell(C_STREAK, x - 70, 0, 120 * scale, 30), cell(C_ORB, x, 0, 260 * scale)])
-    f.append([cell(C_RAGGED, 0, 0, 150 * scale), cell(C_ORB, 0, 0, 260 * scale)])
-    f.append([cell(C_BLOB2, 0, 0, 160 * scale), cell(C_GAON + 2, 0, -50, 120)])
-    f += fade(lambda k, t: [cell(C_BLOB2, 0, 0, 160 * scale, t), cell(C_DEBRIS, 0, 0, lerp(120, 200, k, 7) * scale, t),
-                            cell(C_GAON + 2, 0, -50, 120, t)], 7)
-    return f, [(1, "Darkness1", 0, BLACK, 0, 0), (11, "gaon", 1, PURPLE, 31, 0), (13, "Collapse1", 0, BLACK, 0, 0)]
+        f.append([cell(C_STREAK, x - 70, 0, 120 * scale, 30), cell(C_ORB, x, 0, 260 * scale),
+                  cell(C_BLOOD_S, 0, 10, 120, lerp(40, 100, k, n))])
+    f.append([cell(C_RAGGED, 0, 0, 160 * scale), cell(C_ORB, 0, 0, 260 * scale)])
+    f.append([cell(C_BLOB2, 0, 0, 170 * scale), cell(C_GAON + 2, 0, -56, 130), cell(C_BURST, 0, 0, 160 * scale)])
+    f += fade(lambda k, t: [cell(C_BLOB2, 0, 0, 170 * scale, t), cell(C_DEBRIS, 0, 0, lerp(120, 220, k, 7) * scale, t),
+                            cell(C_GAON + 2, 0, -56, 130, t)], 7)
+    roll = hit + 3
+    return f, [(1, "Breath", 0, BLACK, 0, 0), (hit, "Blow3", 1, RED, 20, 0), (roll, "Darkness1", 0, BLACK, 0, 0),
+               (roll + 8, "gaon", 1, PURPLE, 31, 1), (roll + 10, "Collapse1", 0, BLACK, 0, 0)]
 
 
 def a_swallow():
     f = [[cell(C_SKULL_OPEN, 0, -10, lerp(80, 260, k, 5), lerp(70, 0, k, 5))] for k in range(5)]
-    f += [[cell(C_BLOB2, 0, 0, 200), cell(C_SKULL_OPEN, 0, -10, 260, 50)]] * 2
-    f += [[cell(C_BLOB2, 0, 0, lerp(200, 0, k, 7)), cell(C_SKULL, 0, -10, lerp(240, 120, k, 7), lerp(0, 100, k, 7))]
-          for k in range(7)]
-    f += fade(lambda k, t: [cell(C_GAON_RED, 0, -40, 120, t)], 4)
-    return f, [(1, "Absorb1", 0, BLACK, 0, 0), (6, "Bite", 2, PURPLE, 31, 0), (9, "gaon", 0, BLACK, 0, 0)]
+    f += [[cell(C_MAW, 0, 20, lerp(120, 240, k, 3)), cell(C_SKULL_OPEN, 0, -30, 260, 40)] for k in range(3)]
+    f += [[cell(C_BLOB2, 0, 0, lerp(220, 0, k, 7)), cell(C_SKULL, 0, -10, lerp(240, 120, k, 7), lerp(0, 100, k, 7)),
+           cell(C_BLOOD_S, 0, 0, 150, lerp(0, 100, k, 7))] for k in range(7)]
+    f += fade(lambda k, t: [cell(C_GAON_RED, 0, -40, 140, t)], 4)
+    return f, [(1, "Absorb1", 0, BLACK, 0, 0), (6, "Bite", 2, PURPLE, 31, 1), (9, "gaon", 0, BLACK, 0, 0)]
 
 
 def a_spit():
     f = []
     for k in range(8):
         x = lerp(-180, 0, k, 8)
-        f.append([cell(C_DEBRIS, x, -24, 130), cell(C_BURST_S, x - 30, 20, 220), cell(C_DROP, x + 20, 0, 140)])
-    f += fade(lambda k, t: [cell(C_IMPACT, 0, 0, 140, t), cell(C_BURST, 0, 0, lerp(160, 260, k, 6), t),
-                            cell(C_DEBRIS, 0, 0, lerp(140, 240, k, 6), t)], 6)
-    return f, [(1, "Breath", 0, BLACK, 0, 0), (5, "Blow3", 0, BLACK, 0, 0), (9, "Blow6", 1, RED, 24, 0)]
+        f.append([cell(C_DEBRIS, x, -24, 140), cell(C_BURST_S, x - 30, 20, 220), cell(C_DROP, x + 20, 0, 140),
+                  cell(C_DEBRIS, x - 50, 30, 100)])
+    f += fade(lambda k, t: [cell(C_BLOOD, 0, 0, 170, t), cell(C_BURST, 0, 0, lerp(160, 260, k, 6), t),
+                            cell(C_DEBRIS, 0, 0, lerp(140, 240, k, 6), t), cell(C_STAR, 0, 0, 160, t)], 6)
+    return f, [(1, "Breath", 0, BLACK, 0, 0), (5, "Blow3", 0, BLACK, 0, 0), (9, "Blow6", 1, RED, 24, 1)]
 
 
 def a_dark_space():
     f = [[cell(C_ORB, 0, 0, lerp(40, 420, k, 8))] for k in range(8)]
-    f += [[cell(C_RAGGED, 0, 0, lerp(200, 320, k, 4)), cell(C_SKULL_OPEN, 0, -20, 140, lerp(60, 0, k, 4))]
+    f += [[cell(C_RAGGED, 0, 0, lerp(200, 320, k, 4)), cell(C_SKULL_OPEN, 0, -20, 150, lerp(60, 0, k, 4))]
           for k in range(4)]
-    f += fade(lambda k, t: [cell(C_RAGGED, 0, 0, 320, t), cell(C_RING, 0, 0, lerp(150, 380, k, 7), t),
-                            cell(C_IMPACT, 0, 10, 110, t), cell(C_GAON_RED, 0, -70, 140, t)], 7)
-    return f, [(1, "Darkness5", 0, BLACK, 0, 0), (9, "gaon", 2, PURPLE, 31, 2), (12, "Collapse2", 1, RED, 26, 0)]
+    f += [[cell(C_RAGGED, 0, 0, 320), cell(C_MAW, 0, 0, 220), cell(C_BLOOD, 0, 0, 220)]]
+    f += fade(lambda k, t: [cell(C_RAGGED, 0, 0, 320, t), cell(C_RING, 0, 0, lerp(150, 400, k, 7), t),
+                            cell(C_BLOOD, 0, 10, 200, t), cell(C_GAON_RED, 0, -70, 150, t)], 7)
+    return f, [(1, "Darkness5", 0, BLACK, 0, 0), (9, "gaon", 2, PURPLE, 31, 2), (13, "Bite", 1, RED, 31, 0),
+               (14, "Collapse2", 0, BLACK, 0, 0)]
 
 
 def a_sphere():
@@ -254,9 +271,10 @@ def a_sphere():
     for k in range(n):
         x = lerp(-170, 0, k, n)
         f.append([cell(C_STREAK, x - 80, 0, 130, 40), cell(C_ORB, x, 0, 240)])
-    f += fade(lambda k, t: [cell(C_STREAK, -60, 0, 130, min(100, lerp(40, 100, k, 3))), cell(C_BLOB, 0, 0, 180, t),
-                            cell(C_GAON, 0, -50, 110, t)], 6)
-    return f, [(1, "Breath", 0, BLACK, 0, 0), (5, "Darkness2", 0, BLACK, 0, 0), (13, "gaon", 1, PURPLE, 31, 0)]
+    f.append([cell(C_BLOB2, 0, 0, 200), cell(C_BLOOD, 0, 0, 180), cell(C_GAON, 0, -56, 120)])
+    f += fade(lambda k, t: [cell(C_STREAK, -60, 0, 130, lerp(40, 100, k, 3)), cell(C_BLOB, 0, 0, 190, t),
+                            cell(C_GAON, 0, -56, 120, t), cell(C_DEBRIS, 0, 0, lerp(120, 200, k, 6), t)], 6)
+    return f, [(1, "Breath", 0, BLACK, 0, 0), (5, "Darkness2", 0, BLACK, 0, 0), (14, "gaon", 1, PURPLE, 31, 1)]
 
 
 def a_horizon():
@@ -264,23 +282,25 @@ def a_horizon():
     for k in range(14):
         cells = [cell(C_ORB, 0, 0, lerp(0, 420, k, 14))]
         if k > 4:
-            cells += [cell(C_TENDRILS, -150, -60, 150, 20), cell(C_TENDRILS, 150, -60, 150, 20)]
+            cells += [cell(C_TENDRILS, -150, -60, 160, 20), cell(C_TENDRILS, 150, -60, 160, 20)]
         if k > 7:
             cells.append(cell(C_RING, 0, 0, lerp(200, 500, k - 8, 6), lerp(0, 80, k - 8, 6)))
         f.append(cells)
     f += fade(lambda k, t: [cell(C_BLOB2, -120, 0, 260, t), cell(C_BLOB2, 120, 0, 260, t),
-                            cell(C_ORB, 0, 0, 420, t), cell(C_GAON_RED, 0, 0, 200, t)], 6)
-    return f, [(1, "Darkness6", 0, BLACK, 0, 0), (8, "gaon", 2, PURPLE, 31, 2), (14, "Collapse2", 2, BLACK, 20, 2)]
+                            cell(C_ORB, 0, 0, 420, t), cell(C_BLOOD, -80, 20, 200, t), cell(C_BLOOD, 90, -10, 180, t),
+                            cell(C_GAON_RED, 0, 0, 220, t)], 7)
+    return f, [(1, "Darkness6", 0, BLACK, 0, 0), (8, "gaon", 2, PURPLE, 31, 2), (15, "Collapse2", 2, RED, 24, 2)]
 
 
 def a_into():
     f = [[cell(C_SKULL, 0, -10, lerp(160, 110, k, 4), lerp(60, 0, k, 4))] for k in range(4)]
-    f += [[cell(C_ORB, 0, 0, lerp(200, 0, k, 8)), cell(C_SKULL, 0, -10, 110, lerp(0, 100, k, 8))] for k in range(8)]
-    return f, [(1, "Absorb2", 0, BLACK, 0, 0), (5, "gaon", 2, PURPLE, 20, 0)]
+    f += [[cell(C_MAW, 0, 0, lerp(200, 120, k, 2))] for k in range(2)]
+    f += [[cell(C_ORB, 0, 0, lerp(220, 0, k, 8)), cell(C_SKULL, 0, -10, 110, lerp(0, 100, k, 8))] for k in range(8)]
+    return f, [(1, "Absorb2", 0, BLACK, 0, 0), (5, "Bite", 0, BLACK, 0, 0), (7, "gaon", 2, PURPLE, 20, 0)]
 
 
 ANIMS = [   # (key, name, builder, position, scope)
-    ("strike", "Cream: Strike", a_strike, 1, 0),
+    ("strike", "Cream: Chop", a_strike, 1, 0),
     ("bite", "Cream: Bite", a_bite, 1, 0),
     ("erase1", "Cream: Erase", lambda: a_erase(0.8), 1, 0),
     ("erase2", "Cream: Erase II", lambda: a_erase(1.1), 1, 0),
@@ -292,6 +312,8 @@ ANIMS = [   # (key, name, builder, position, scope)
     ("horizon", "Cream: Horizon", a_horizon, 1, 1),
     ("into", "Cream: Into", a_into, 1, 0),
 ]
+
+
 SKILL_ANIMS = {"Void Bite": "bite", "Erasure": "erase1", "Erasure II": "erase2",
                "Total Erasure": "erase3", "Swallow Whole": "swallow", "Spit Out": "spit",
                "Dark Space": "dark", "Void Sphere": "sphere", "Event Horizon": "horizon",
@@ -784,6 +806,85 @@ def switch_page(page_id, sw, cmds):
     return pg
 
 
+# =============================================================== the Stand item
+
+# In this game a Stand is a weapon (items 156-173, Red Garland = 156): its name
+# shows in the status/equip screens and its animation is the normal attack.
+RG_ITEM = 156
+SKILL_MESSAGES = {   # Cream skill -> (using message 1, using message 2)
+    "Void Bite": ('%S : "Cream."', "Its jaws closed on the enemy!"),
+    "Erasure": ('%S : "Cream!"', "A sliver of the enemy stopped existing!"),
+    "Erasure II": ('%S : "Cream!"', "The void bit deeper!"),
+    "Total Erasure": ('%S : "Erase it. All of it."', "GAON!"),
+    "Swallow Whole": ("%S let Cream swallow the enemy!", ""),
+    "Spit Out": ("%S's Stand spat out what it swallowed!", ""),
+    "Dark Space": ('%S : "Into the dark space with you."', ""),
+    "Void Sphere": ("%S vanished into the void sphere!", ""),
+    "Into the Void": ("%S hid inside the void!", ""),
+    "Event Horizon": ('%S : "Nothing comes back from here."', "Cream swallowed the whole world!"),
+}
+
+
+def add_stand_item(db, stats):
+    items = db.find("items")
+    src = [i for i in items if i.get("id") == f"{RG_ITEM:04d}"][0]
+    it = copy.deepcopy(src)
+    iid = len(items) + 1
+    it.set("id", f"{iid:04d}")
+    it.find("name").text = "Cream"
+    it.find("description").text = "(S/Power) A void that erases whatever it bites."
+    it.find("animation_id").text = str(A["strike"])
+    items.append(it)
+    actor = [a for a in db.find("actors") if a.get("id") == f"{CREAM:04d}"][0]
+    actor.find("initial_equipment")[0].find("weapon_id").text = str(iid)
+    # skill messages: no more "Red Garland!" and punches
+    learned = {int(l.findtext("skill_id")) for l in actor.find("skills")}
+    for sk in db.find("skills"):
+        name = sk.findtext("name") or ""
+        if name in SKILL_MESSAGES and int(sk.get("id")) in learned:
+            sk.find("using_message1").text, sk.find("using_message2").text = SKILL_MESSAGES[name]
+        elif int(sk.get("id")) in learned or name.startswith("Void "):
+            for tag in ("using_message1", "using_message2"):
+                t = sk.findtext(tag) or ""
+                sk.find(tag).text = t.replace("Red Garland", "Cream").replace("both fists", "its jaws")
+    stats["stand item"] = iid
+    return iid
+
+
+def equip_cream(cmds, iid):
+    """Wherever Red Garland's user is (re)equipped with or given item 156,
+    do the same for Cream with its own item."""
+    out, n = [], 0
+    for code, ind, st, p in cmds:
+        out.append((code, ind, st, p))
+        if code == 10450 and len(p) > 4 and p[3] == 0 and p[4] == RG_ITEM:
+            if p[0] == 1 and p[1] == CREAM:
+                out[-1] = (code, ind, st, p[:4] + [iid])
+                n += 1
+            elif p[0] == 1 and p[1] == 27:
+                out.append((code, ind, st, [1, CREAM] + p[2:4] + [iid]))
+                n += 1
+        elif code == 10320 and len(p) > 2 and p[1] == 0 and p[2] == RG_ITEM:
+            out.append((code, ind, st, p[:2] + [iid] + p[3:]))
+            n += 1
+    return out, n
+
+
+def patch_equip_lists(root, iid, stats):
+    changed = False
+    for lst in root.iter("event_commands"):
+        cmds = [cmd_tuple(e) for e in lst]
+        new, n = equip_cream(cmds, iid)
+        if n:
+            for e in list(lst):
+                lst.remove(e)
+            for t in new:
+                lst.append(make_cmd(*t))
+            stats["equip fixes"] = stats.get("equip fixes", 0) + n
+            changed = True
+    return changed
+
+
 # =============================================================== main
 
 def patch_db(db, stats):
@@ -796,7 +897,7 @@ def patch_db(db, stats):
     stats["animations"] = f"{min(A.values())}-{max(A.values())}"
 
     actor = [a for a in db.find("actors") if a.get("id") == f"{CREAM:04d}"][0]
-    actor.find("unarmed_animation").text = str(A["strike"])      # no more karate chop
+    actor.find("unarmed_animation").text = str(A["strike"])      # Cream's karate chop
     learned = {int(l.findtext("skill_id")) for l in actor.find("skills")}
     for s in db.find("skills"):
         if int(s.get("id")) in learned and s.findtext("name") in SKILL_ANIMS:
@@ -889,6 +990,8 @@ def main():
         edb = os.path.join(tmp, "RPG_RT.edb")
         tree = ET.parse(edb)
         patch_db(tree.getroot()[0], stats)
+        iid = add_stand_item(tree.getroot()[0], stats)
+        patch_equip_lists(tree.getroot()[0], iid, stats)
         tree.write(edb, encoding="utf-8", xml_declaration=True)
         conv(edb)
         shutil.copy(os.path.join(tmp, "RPG_RT.ldb"), os.path.join(a.game, "RPG_RT.ldb"))
@@ -896,7 +999,9 @@ def main():
             conv(lmu)
             emu = os.path.join(tmp, os.path.basename(lmu)[:-4] + ".emu")
             tree = ET.parse(emu)
-            if patch_maps(tree.getroot(), stats):
+            fin = patch_maps(tree.getroot(), stats)
+            eq = patch_equip_lists(tree.getroot(), iid, stats)
+            if fin or eq:
                 tree.write(emu, encoding="utf-8", xml_declaration=True)
                 conv(emu)
                 shutil.copy(emu[:-4] + ".lmu", lmu)
