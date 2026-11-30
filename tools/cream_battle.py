@@ -46,7 +46,7 @@ from PIL import Image, ImageDraw
 
 from neet_assets import KEY, save_indexed, open_keyed, normalise_key
 from neet_mod import Story, make_cmd, troop_page, cmd_tuple, shifted
-from cream_mod import GATE, CREAM
+from cream_mod import GATE, CREAM, set_flags
 
 FX = "cream-fx"
 CELL = 96
@@ -207,6 +207,7 @@ def a_strike():
 
 
 def a_bite():
+    """The skull screams, the toothed maw snaps shut on the foe."""
     f = [[cell(C_SKULL_OPEN, 0, -40, lerp(100, 190, k, 3), lerp(60, 0, k, 3))] for k in range(3)]
     f += [[cell(C_MAW, 0, 0, lerp(60, 170, k, 4), lerp(40, 0, k, 4)), cell(C_SKULL_OPEN, 0, -60, 190, 40)]
           for k in range(4)]
@@ -216,45 +217,91 @@ def a_bite():
     return f, [(1, "Breath", 0, BLACK, 0, 0), (8, "Bite", 1, RED, 31, 1), (9, "gaon", 0, BLACK, 0, 0)]
 
 
-def a_erase(scale):
-    """Chop, then the void sphere rolls through where it landed."""
+def hole(f, x, y, size, gaon=C_GAON, blood=False):
+    """One erasure: a void opens on the spot, chews outward, and leaves a
+    perfectly round hole with debris drifting out of it."""
+    for k in range(3):
+        f.append([cell(C_ORB, x, y, lerp(30, 160, k, 3) * size)])
+    f.append([cell(C_RAGGED, x, y, 140 * size), cell(C_ORB, x, y, 170 * size)])
+    f.append([cell(C_RAGGED, x, y, 170 * size, 30), cell(C_ORB, x, y, 170 * size), cell(gaon, x + 20, y - 60, 120)])
+    tail = [cell(C_RING, x, y, 150 * size, 40), cell(gaon, x + 20, y - 60, 120, 40)]
+    if blood:
+        tail.append(cell(C_BLOOD_S, x, y, 140 * size))
+    f.append(tail)
+
+
+def a_erase1():
+    """Erasure: one bite of nothing, right on the foe."""
     f = []
-    hit = chop(f, 0, 0.8 * scale + 0.2, skull=False)
-    n = 8
-    for k in range(n):
-        x = lerp(-170, 0, k, n)
-        f.append([cell(C_STREAK, x - 70, 0, 120 * scale, 30), cell(C_ORB, x, 0, 260 * scale),
-                  cell(C_BLOOD_S, 0, 10, 120, lerp(40, 100, k, n))])
-    f.append([cell(C_RAGGED, 0, 0, 160 * scale), cell(C_ORB, 0, 0, 260 * scale)])
-    f.append([cell(C_BLOB2, 0, 0, 170 * scale), cell(C_GAON + 2, 0, -56, 130), cell(C_BURST, 0, 0, 160 * scale)])
-    f += fade(lambda k, t: [cell(C_BLOB2, 0, 0, 170 * scale, t), cell(C_DEBRIS, 0, 0, lerp(120, 220, k, 7) * scale, t),
-                            cell(C_GAON + 2, 0, -56, 130, t)], 7)
-    roll = hit + 3
-    return f, [(1, "Breath", 0, BLACK, 0, 0), (hit, "Blow3", 1, RED, 20, 0), (roll, "Darkness1", 0, BLACK, 0, 0),
-               (roll + 8, "gaon", 1, PURPLE, 31, 1), (roll + 10, "Collapse1", 0, BLACK, 0, 0)]
+    hole(f, 0, 0, 1.0)
+    f += fade(lambda k, t: [cell(C_RING, 0, 0, lerp(150, 200, k, 6), lerp(40, 100, k, 6)),
+                            cell(C_DEBRIS, lerp(0, 20, k, 6), lerp(0, -30, k, 6), lerp(100, 160, k, 6), t),
+                            cell(C_GAON, 20, -60, 120, t)], 6)
+    return f, [(1, "Darkness1", 0, BLACK, 0, 0), (5, "gaon", 1, PURPLE, 31, 0)]
+
+
+def a_erase2():
+    """Erasure II: three bites, one after the other, each deeper."""
+    f = []
+    for i, (x, y) in enumerate(((-40, -30), (40, 10), (0, 40))):
+        hole(f, x, y, 0.8 + i * 0.15, gaon=C_GAON + i, blood=i == 2)
+    f += fade(lambda k, t: [cell(C_RING, -40, -30, 120, lerp(40, 100, k, 6)), cell(C_RING, 40, 10, 130, lerp(40, 100, k, 6)),
+                            cell(C_BLOOD, 0, 40, 160, t), cell(C_DEBRIS, 0, 0, lerp(120, 220, k, 6), t),
+                            cell(C_DROP, 10, 50 + k * 6, 110, t)], 6)
+    return f, [(1, "Darkness1", 0, BLACK, 0, 0), (5, "gaon", 1, PURPLE, 24, 0), (7, "Darkness1", 0, BLACK, 0, 0),
+               (11, "gaon", 1, PURPLE, 28, 0), (13, "Darkness2", 0, BLACK, 0, 0),
+               (17, "gaon", 1, RED, 31, 1), (18, "Bite", 0, BLACK, 0, 0)]
+
+
+def a_erase3():
+    """Total Erasure: the skull looms, the void swells over the whole foe,
+    tendrils claw out of it, and three GAONs ring out."""
+    f = [[cell(C_SKULL, 0, -80, lerp(80, 200, k, 4), lerp(80, 20, k, 4))] for k in range(4)]
+    for k in range(6):
+        f.append([cell(C_SKULL, 0, -80, 200, lerp(20, 90, k, 6)), cell(C_ORB, 0, 0, lerp(60, 380, k, 6))])
+    for k in range(6):
+        f.append([cell(C_BLOB2, 0, 0, 300), cell(C_ORB, 0, 0, 380),
+                  cell(C_TENDRILS, -110, -40, 150, 30), cell(C_TENDRILS, 110, -40, 150, 30),
+                  cell(C_GAON + (k // 2), (k // 2) * 50 - 50, -90, 130)])
+    f.append([cell(C_RAGGED, 0, 0, 340), cell(C_BLOOD, 0, 0, 240), cell(C_STAR, 0, 0, 220), cell(C_GAON_RED, 0, -90, 170)])
+    f += fade(lambda k, t: [cell(C_RING, 0, 0, lerp(250, 450, k, 7), t), cell(C_BLOOD, 0, 0, 240, t),
+                            cell(C_DEBRIS, 0, 0, lerp(200, 320, k, 7), t), cell(C_GAON_RED, 0, -90, 170, t)], 7)
+    return f, [(1, "Darkness5", 0, BLACK, 0, 0), (5, "Darkness6", 2, BLACK, 20, 0), (11, "gaon", 0, BLACK, 0, 1),
+               (13, "gaon", 0, BLACK, 0, 1), (15, "gaon", 0, BLACK, 0, 1), (17, "Collapse2", 2, RED, 31, 2)]
 
 
 def a_swallow():
+    """Swallow Whole: the maw takes the foe in, then its life drips back
+    down to the user."""
     f = [[cell(C_SKULL_OPEN, 0, -10, lerp(80, 260, k, 5), lerp(70, 0, k, 5))] for k in range(5)]
     f += [[cell(C_MAW, 0, 20, lerp(120, 240, k, 3)), cell(C_SKULL_OPEN, 0, -30, 260, 40)] for k in range(3)]
-    f += [[cell(C_BLOB2, 0, 0, lerp(220, 0, k, 7)), cell(C_SKULL, 0, -10, lerp(240, 120, k, 7), lerp(0, 100, k, 7)),
-           cell(C_BLOOD_S, 0, 0, 150, lerp(0, 100, k, 7))] for k in range(7)]
-    f += fade(lambda k, t: [cell(C_GAON_RED, 0, -40, 140, t)], 4)
-    return f, [(1, "Absorb1", 0, BLACK, 0, 0), (6, "Bite", 2, PURPLE, 31, 1), (9, "gaon", 0, BLACK, 0, 0)]
+    f += [[cell(C_BLOB2, 0, 0, lerp(220, 0, k, 6)), cell(C_SKULL, 0, -10, lerp(240, 120, k, 6), lerp(0, 100, k, 6)),
+           cell(C_BLOOD_S, 0, 0, 150, lerp(0, 100, k, 6))] for k in range(6)]
+    for k in range(8):                       # life flowing down toward the party
+        f.append([cell(C_DROP, -30 + 10 * (k % 3), lerp(0, 150, k, 8), 110),
+                  cell(C_DROP, 20, lerp(-20, 130, k, 8), 90), cell(C_DROP, -5, lerp(-40, 110, k, 8), 100),
+                  cell(C_GAON_RED, 0, -40, 140, lerp(0, 100, k, 8))])
+    return f, [(1, "Absorb1", 0, BLACK, 0, 0), (6, "Bite", 2, PURPLE, 31, 1), (9, "gaon", 0, BLACK, 0, 0),
+               (15, "Absorb2", 0, BLACK, 0, 0)]
 
 
 def a_spit():
-    f = []
-    for k in range(8):
-        x = lerp(-180, 0, k, 8)
-        f.append([cell(C_DEBRIS, x, -24, 140), cell(C_BURST_S, x - 30, 20, 220), cell(C_DROP, x + 20, 0, 140),
-                  cell(C_DEBRIS, x - 50, 30, 100)])
-    f += fade(lambda k, t: [cell(C_BLOOD, 0, 0, 170, t), cell(C_BURST, 0, 0, lerp(160, 260, k, 6), t),
-                            cell(C_DEBRIS, 0, 0, lerp(140, 240, k, 6), t), cell(C_STAR, 0, 0, 160, t)], 6)
-    return f, [(1, "Breath", 0, BLACK, 0, 0), (5, "Blow3", 0, BLACK, 0, 0), (9, "Blow6", 1, RED, 24, 1)]
+    """Spit Out: the skull spits a hail of debris and bone at the foe."""
+    f = [[cell(C_SKULL_OPEN, -170, 0, lerp(60, 140, k, 3), lerp(60, 0, k, 3))] for k in range(3)]
+    for k in range(10):
+        x = lerp(-150, 0, k % 5, 5)
+        wave = k // 5
+        f.append([cell(C_SKULL_OPEN, -170, 0, 140, 30 + wave * 30),
+                  cell(C_DEBRIS, x, -30 + wave * 40, 130), cell(C_BURST_S, x - 30, 20 - wave * 30, 180),
+                  cell(C_DROP, x + 20, wave * 20, 120), cell(C_DEBRIS, x - 50, 30, 100)])
+    f += fade(lambda k, t: [cell(C_BLOOD, 0, 0, 180, t), cell(C_BURST, 0, 0, lerp(160, 260, k, 6), t),
+                            cell(C_DEBRIS, 0, 0, lerp(140, 240, k, 6), t), cell(C_STAR, 0, 0, 170, t)], 6)
+    return f, [(1, "Breath", 0, BLACK, 0, 0), (4, "Blow3", 0, BLACK, 0, 0), (9, "Blow4", 0, BLACK, 0, 1),
+               (14, "Blow6", 1, RED, 26, 1)]
 
 
 def a_dark_space():
+    """Dark Space: a doorway of nothing opens, the skull inside bites."""
     f = [[cell(C_ORB, 0, 0, lerp(40, 420, k, 8))] for k in range(8)]
     f += [[cell(C_RAGGED, 0, 0, lerp(200, 320, k, 4)), cell(C_SKULL_OPEN, 0, -20, 150, lerp(60, 0, k, 4))]
           for k in range(4)]
@@ -266,18 +313,23 @@ def a_dark_space():
 
 
 def a_sphere():
+    """Void Sphere: the user peeks out, aims, and the sphere rolls through,
+    erasing a straight tunnel."""
     f = [[cell(C_EYES, -170, 0, 110, lerp(80, 0, k, 4))] for k in range(4)]
+    f += [[cell(C_EYES, -170, 0, 110)]] * 2
     n = 9
     for k in range(n):
-        x = lerp(-170, 0, k, n)
-        f.append([cell(C_STREAK, x - 80, 0, 130, 40), cell(C_ORB, x, 0, 240)])
-    f.append([cell(C_BLOB2, 0, 0, 200), cell(C_BLOOD, 0, 0, 180), cell(C_GAON, 0, -56, 120)])
-    f += fade(lambda k, t: [cell(C_STREAK, -60, 0, 130, lerp(40, 100, k, 3)), cell(C_BLOB, 0, 0, 190, t),
-                            cell(C_GAON, 0, -56, 120, t), cell(C_DEBRIS, 0, 0, lerp(120, 200, k, 6), t)], 6)
-    return f, [(1, "Breath", 0, BLACK, 0, 0), (5, "Darkness2", 0, BLACK, 0, 0), (14, "gaon", 1, PURPLE, 31, 1)]
+        x = lerp(-170, 170, k, n)
+        f.append([cell(C_STREAK, x - 80, 0, 130, 30), cell(C_STREAK, x - 170, 0, 130, 50), cell(C_ORB, x, 0, 240)] +
+                 ([cell(C_BLOOD, 0, 0, 180), cell(C_STAR, 0, 0, 160)] if abs(x) < 50 else []))
+    f += fade(lambda k, t: [cell(C_STREAK, -80, 0, 200, lerp(30, 100, k, 6)), cell(C_STREAK, 80, 0, 200, lerp(30, 100, k, 6)),
+                            cell(C_BLOOD_S, 0, 0, 170, t), cell(C_GAON, 0, -56, 130, t),
+                            cell(C_DEBRIS, 0, 0, lerp(120, 220, k, 6), t)], 6)
+    return f, [(1, "Breath", 0, BLACK, 0, 0), (7, "Darkness2", 0, BLACK, 0, 0), (11, "gaon", 1, PURPLE, 31, 2)]
 
 
 def a_horizon():
+    """Event Horizon: the void swallows the whole field; skulls drift in it."""
     f = []
     for k in range(14):
         cells = [cell(C_ORB, 0, 0, lerp(0, 420, k, 14))]
@@ -285,11 +337,47 @@ def a_horizon():
             cells += [cell(C_TENDRILS, -150, -60, 160, 20), cell(C_TENDRILS, 150, -60, 160, 20)]
         if k > 7:
             cells.append(cell(C_RING, 0, 0, lerp(200, 500, k - 8, 6), lerp(0, 80, k - 8, 6)))
+            cells += [cell(C_SKULL, -110 + (k - 8) * 6, -10 - (k - 8) * 5, 90, 40),
+                      cell(C_SKULL, 100 - (k - 8) * 5, 30 - (k - 8) * 6, 80, 50)]
         f.append(cells)
     f += fade(lambda k, t: [cell(C_BLOB2, -120, 0, 260, t), cell(C_BLOB2, 120, 0, 260, t),
                             cell(C_ORB, 0, 0, 420, t), cell(C_BLOOD, -80, 20, 200, t), cell(C_BLOOD, 90, -10, 180, t),
                             cell(C_GAON_RED, 0, 0, 220, t)], 7)
     return f, [(1, "Darkness6", 0, BLACK, 0, 0), (8, "gaon", 2, PURPLE, 31, 2), (15, "Collapse2", 2, RED, 24, 2)]
+
+
+def a_black_hole():
+    """Black Hole (all foes): a hole opens over the field and drags in."""
+    f = []
+    for k in range(10):
+        f.append([cell(C_ORB, 0, -10, lerp(20, 300, k, 10)),
+                  cell(C_RING, 0, -10, lerp(450, 200, k, 10), 40)])
+    for k in range(6):
+        f.append([cell(C_ORB, 0, -10, 300), cell(C_BLOB2, -120, 10, lerp(160, 60, k, 6), 20),
+                  cell(C_BLOB2, 120, 10, lerp(160, 60, k, 6), 20), cell(C_DEBRIS, lerp(-140, 0, k, 6), 20, 120),
+                  cell(C_DEBRIS, lerp(140, 0, k, 6), -20, 120), cell(C_GAON + k % 3, 0, -90, 130)])
+    f += fade(lambda k, t: [cell(C_ORB, 0, -10, lerp(300, 0, k, 6)), cell(C_BLOOD_S, -100, 0, 150, t),
+                            cell(C_BLOOD_S, 100, 10, 150, t)], 6)
+    return f, [(1, "Darkness2", 0, BLACK, 0, 0), (8, "Absorb1", 0, BLACK, 0, 0), (11, "gaon", 2, PURPLE, 26, 1),
+               (17, "Collapse1", 0, BLACK, 0, 0)]
+
+
+def a_supernova():
+    """Supernova (all foes): the void swells, then bursts outward; skulls
+    and blood rain on everything."""
+    f = [[cell(C_SKULL_OPEN, 0, -40, lerp(80, 240, k, 4), lerp(70, 10, k, 4))] for k in range(4)]
+    for k in range(6):
+        f.append([cell(C_ORB, 0, 0, lerp(80, 360, k, 6)), cell(C_SKULL_OPEN, 0, -40, 240, lerp(10, 80, k, 6))])
+    for k in range(6):
+        r = lerp(60, 200, k, 6)
+        f.append([cell(C_RING, 0, 0, lerp(300, 600, k, 6), lerp(0, 70, k, 6)),
+                  cell(C_RAGGED, -r, 0, 180), cell(C_RAGGED, r, 0, 180), cell(C_BLOB2, 0, -r * 0.5, 170),
+                  cell(C_BLOOD, -r, 10, 170), cell(C_BLOOD, r, -10, 170), cell(C_GAON_RED, 0, -60, 200)])
+    f += fade(lambda k, t: [cell(C_DEBRIS, -150, 0, 200, t), cell(C_DEBRIS, 150, 0, 200, t),
+                            cell(C_SKULL, -80, -30, 90, max(t, 40)), cell(C_SKULL, 90, 20, 80, max(t, 50)),
+                            cell(C_GAON_RED, 0, -60, 200, t)], 7)
+    return f, [(1, "Darkness5", 0, BLACK, 0, 0), (5, "Darkness6", 2, BLACK, 24, 0), (11, "gaon", 2, RED, 31, 2),
+               (12, "Collapse2", 0, BLACK, 0, 2), (14, "Explosion2", 0, BLACK, 0, 1)]
 
 
 def a_into():
@@ -302,19 +390,21 @@ def a_into():
 ANIMS = [   # (key, name, builder, position, scope)
     ("strike", "Cream: Chop", a_strike, 1, 0),
     ("bite", "Cream: Bite", a_bite, 1, 0),
-    ("erase1", "Cream: Erase", lambda: a_erase(0.8), 1, 0),
-    ("erase2", "Cream: Erase II", lambda: a_erase(1.1), 1, 0),
-    ("erase3", "Cream: Erase III", lambda: a_erase(1.5), 1, 0),
+    ("erase1", "Cream: Erase", a_erase1, 1, 0),
+    ("erase2", "Cream: Erase II", a_erase2, 1, 0),
+    ("erase3", "Cream: Erase III", a_erase3, 1, 0),
     ("swallow", "Cream: Swallow", a_swallow, 1, 0),
     ("spit", "Cream: Spit", a_spit, 1, 0),
     ("dark", "Cream: Dark Space", a_dark_space, 1, 0),
     ("sphere", "Cream: Sphere", a_sphere, 1, 0),
     ("horizon", "Cream: Horizon", a_horizon, 1, 1),
     ("into", "Cream: Into", a_into, 1, 0),
+    ("blackhole", "Cream: Black Hole", a_black_hole, 1, 1),
+    ("supernova", "Cream: Supernova", a_supernova, 1, 1),
 ]
 
 
-SKILL_ANIMS = {"Void Bite": "bite", "Erasure": "erase1", "Erasure II": "erase2",
+SKILL_ANIMS = {"Black Hole": "blackhole", "Supernova": "supernova","Void Bite": "bite", "Erasure": "erase1", "Erasure II": "erase2",
                "Total Erasure": "erase3", "Swallow Whole": "swallow", "Spit Out": "spit",
                "Dark Space": "dark", "Void Sphere": "sphere", "Event Horizon": "horizon",
                "Into the Void": "into"}
@@ -753,11 +843,36 @@ def offering():
     return c.list
 
 
+def dark_matter():
+    """Like the boss' Dark Matter, which Vanilla Ice only uses below half HP:
+    every enemy loses twice the HP its user is missing."""
+    c = B()
+    c.switch(SW["matter"], False)
+    c.var(V["tmp"], 0, 5, CREAM, 4)            # max HP
+    c.var(V["tmp2"], 0, 5, CREAM, 2)           # HP
+    c.var(V["tmp"], 2, 1, V["tmp2"])
+    c.var(V["tmp"], 3, 0, 2)
+    c.if_var(V["tmp"], 4, 60, has_else=True)
+    c.me("\"...Not empty enough yet.\"")
+    c.narr("Cream stayed small.\\| It feeds on what you've lost,",
+           "and you haven't lost enough.")
+    c.else_()
+    c.me("\"Everything I've lost...\\| Cream, eat it ALL.\"")
+    c.anim("supernova", -1)
+    for i in range(8):
+        c.add(13110, [i, 1, 1, V["tmp"], 1])
+    c.narr("Every enemy lost \\v[%d] HP." % V["tmp"])
+    c.end_if()
+    return c.list
+
+
 SWITCH_SKILLS = [   # key, name, description, sp, level, message
     ("scatter", "Scatter into Darkness", "Executes every enemy at 25% HP or less.", 18, 10,
      "%S opened the dark space!"),
     ("offering", "Blood Offering", "Feeds Cream your flesh: -35% max HP, full SP.", 0, 25,
      "%S offered their flesh to Cream!"),
+    ("matter", "Dark Matter", "All foes lose 2x the HP you are missing.", 30, 28,
+     "%S let the void grow from their wounds!"),
 ]
 SW = {}
 
@@ -806,6 +921,86 @@ def switch_page(page_id, sw, cmds):
     return pg
 
 
+# =============================================================== kit
+# Modelled on Cream as a boss (Vanilla Ice: Dark damage, a chance of K.O.,
+# Fear and Bleeding, and an area version of each hit - Black Hole/Supernova/
+# Big Bang - that grows nastier as he is hurt) and on the other protagonist
+# Stands (120-140 power single hits by lv 15-20, area attacks before lv 25,
+# a K.O. skill, a signature finisher at lv 50).
+ST_KO, ST_DIZZY = 1, 9
+ATTR_SHORT, ATTR_MIDDLE, ATTR_LONG, ATTR_PHYS, ATTR_DARK = 1, 2, 3, 4, 12
+ST_FEAR, ST_BLEED, ST_WEAK = 10, 36, 39
+KIT = {   # name -> overrides (level, power, sp, states, attrs, ignore defense, description)
+    "Void Bite": dict(power=28, sp=6, states={ST_BLEED}, attrs={ATTR_SHORT, ATTR_DARK},
+                      desc="Cream's jaws rip a mouthful out of a foe. +Bleed (S)"),
+    "Erasure": dict(power=32, sp=9, states={ST_WEAK}, attrs={ATTR_SHORT, ATTR_DARK}, ignore=True,
+                    desc="Erases a round chunk of a foe. Ignores DEF. +Weak (S)"),
+    "Swallow Whole": dict(power=60, sp=12, attrs={ATTR_SHORT, ATTR_DARK},
+                          desc="Swallows the foe; you drink the HP it loses. (S)"),
+    "Erasure II": dict(power=60, sp=15, states={ST_FEAR, ST_WEAK}, attrs={ATTR_SHORT, ATTR_DARK}, ignore=True,
+                       desc="Three bites, each deeper. Ignores DEF. Fear/Weak (S)"),
+    "Total Erasure": dict(power=125, sp=28, states={ST_KO, ST_FEAR, ST_BLEED, ST_WEAK},
+                          attrs={ATTR_SHORT, ATTR_DARK}, ignore=True,
+                          desc="Swallows the foe whole. Ignores DEF. May erase it (K.O.)"),
+    "Spit Out": dict(power=90, sp=20, states={ST_DIZZY}, attrs={ATTR_MIDDLE, ATTR_PHYS},
+                     desc="Spits back everything it swallowed. +Dizzy (M)"),
+    "Dark Space": dict(power=160, sp=32, states={ST_KO, ST_BLEED}, attrs={ATTR_SHORT, ATTR_DARK}, ignore=True,
+                       desc="Throws the foe into the dark space. May erase it (K.O.)"),
+    "Void Sphere": dict(power=140, sp=24, states={ST_FEAR}, attrs={ATTR_LONG, ATTR_DARK}, ignore=True,
+                        desc="Rolls through the foe from anywhere. Ignores DEF. (L)"),
+    "Event Horizon": dict(power=200, sp=150, states={ST_KO, ST_FEAR, ST_BLEED, ST_WEAK},
+                          attrs={ATTR_SHORT, ATTR_DARK}, ignore=True,
+                          desc="The void eats the whole field. All foes. May erase them."),
+}
+NEW_SKILLS = [   # (name, level, scope, overrides) - area versions, like the boss
+    ("Black Hole", 14, 1, dict(power=45, sp=18, states={ST_FEAR}, attrs={ATTR_MIDDLE, ATTR_DARK},
+                               desc="A hole opens and drags all foes in. +Fear (M)")),
+    ("Supernova", 22, 1, dict(power=115, sp=34, states={ST_FEAR, ST_BLEED}, attrs={ATTR_MIDDLE, ATTR_DARK},
+                              desc="The void bursts over all foes. Fear/Bleed (M)")),
+]
+
+
+def apply_kit(s, k):
+    s.find("power").text = str(k["power"])
+    s.find("sp_cost").text = str(k["sp"])
+    s.find("description").text = k["desc"]
+    s.find("ignore_defense").text = "T" if k.get("ignore") else "F"
+    set_flags(s, "state_effects", k.get("states", set()))
+    set_flags(s, "attribute_effects", k["attrs"])
+
+
+def rebalance(db, stats):
+    actor = [a for a in db.find("actors") if a.get("id") == f"{CREAM:04d}"][0]
+    lst = actor.find("skills")
+    learned = {int(l.findtext("skill_id")) for l in lst}
+    skills = db.find("skills")
+    by_name = {}
+    for sk in skills:
+        if int(sk.get("id")) in learned:
+            by_name[sk.findtext("name")] = sk
+            if sk.findtext("name") in KIT:
+                apply_kit(sk, KIT[sk.findtext("name")])
+    items = list(lst)
+    for name, level, scope, k in NEW_SKILLS:
+        sk = copy.deepcopy(by_name["Erasure"])
+        sid = len(skills) + 1
+        sk.set("id", f"{sid:04d}")
+        sk.find("name").text = name
+        sk.find("scope").text = str(scope)
+        apply_kit(sk, k)
+        skills.append(sk)
+        l = copy.deepcopy(items[0])
+        l.find("level").text, l.find("skill_id").text = str(level), str(sid)
+        items.append(l)
+    items.sort(key=lambda l: int(l.findtext("level")))
+    for e in list(lst):
+        lst.remove(e)
+    for n, l in enumerate(items, 1):
+        l.set("id", f"{n:04d}")
+        lst.append(l)
+    stats["kit"] = f"{len(KIT)} reworked, {len(NEW_SKILLS)} new"
+
+
 # =============================================================== the Stand item
 
 # In this game a Stand is a weapon (items 156-173, Red Garland = 156): its name
@@ -822,6 +1017,8 @@ SKILL_MESSAGES = {   # Cream skill -> (using message 1, using message 2)
     "Void Sphere": ("%S vanished into the void sphere!", ""),
     "Into the Void": ("%S hid inside the void!", ""),
     "Event Horizon": ('%S : "Nothing comes back from here."', "Cream swallowed the whole world!"),
+    "Black Hole": ('%S : "Come here. All of you."', "The air itself fell into the void!"),
+    "Supernova": ('%S : "Scatter."', "The void burst open over everyone!"),
 }
 
 
@@ -898,6 +1095,7 @@ def patch_db(db, stats):
 
     actor = [a for a in db.find("actors") if a.get("id") == f"{CREAM:04d}"][0]
     actor.find("unarmed_animation").text = str(A["strike"])      # Cream's karate chop
+    rebalance(db, stats)
     learned = {int(l.findtext("skill_id")) for l in actor.find("skills")}
     for s in db.find("skills"):
         if int(s.get("id")) in learned and s.findtext("name") in SKILL_ANIMS:
@@ -924,6 +1122,7 @@ def patch_db(db, stats):
             pages.append(page(len(pages) + 1, cmds, **cond))
         pages.append(switch_page(len(pages) + 1, SW["scatter"], scatter(tid in bosses)))
         pages.append(switch_page(len(pages) + 1, SW["offering"], offering()))
+        pages.append(switch_page(len(pages) + 1, SW["matter"], dark_matter()))
         mine = [(cond, fn, once) for ids, cond, fn, once in SITUATIONS if tid in ids]
         if not mine:
             continue

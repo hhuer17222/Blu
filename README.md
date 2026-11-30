@@ -108,22 +108,31 @@ só sem o painel.
   Long) e cada inimigo resiste diferente a cada um; os socos aplicam
   "Blowback". O Cream foi redesenhado em cima disso:
 
-  | Nível | Golpe | Efeito | Animação |
-  |---|---|---|---|
-  | — | ataque normal | arma própria "Cream" (antes herdava a arma "Red Garland") | **golpe de caratê**: a caveira se ergue e a mão em lâmina desce num rastro branco, com impacto e sangue |
-  | 1 | Void Bite | Short; Bleeding | mandíbulas + sangue + GAON vermelho |
-  | 3 | Erasure | Short; **ignora defesa**; Weak | esfera do vazio atravessa o alvo |
-  | 5 | Ride | voa dentro do vazio (ver acima) | |
-  | 6 | Swallow Whole | Short; **absorve o HP** causado | caveira engole o alvo |
-  | 8 | Erasure II | Short; ignora defesa; Fear + Weak | esfera maior |
-  | 10 | **Scatter into Darkness** (novo) | executa todo inimigo com ≤ 25% de HP; em chefes só rói 15% | "dark space" em cada vítima |
-  | 12 | **Into the Void** | cura HP e remove Fear, Weak, Bleeding, Poison e Dizzy | o Cream engole a si mesmo |
-  | 15 | Total Erasure | Short; ignora defesa; Fear + Weak + Bleeding | esfera enorme |
-  | 19 | Spit Out | **Middle**; cospe os restos | destroços + sangue |
-  | 20 | Dark Space | Short; ignora defesa; 130 de poder | esfera cresce, anel, caveira |
-  | 25 | **Blood Offering** (novo) | o Cream morde o usuário: −35% do HP máx., SP cheio | flash vermelho |
-  | 30 | Void Sphere | **Long**; Fear | os olhos espiam do vazio, a esfera rola |
-  | 50 | Event Horizon | poder 60 em **todos**, ignora defesa, Fear + Weak + Bleeding | tentáculos e esfera na tela toda |
+  Inspirado no próprio Cream como chefe (o Vanilla Ice usa dano de **Trevas**,
+  chance de **K.O.**, Fear e Bleeding, uma versão em área de cada golpe e os
+  ataques mais fortes só com o HP baixo) e nos outros Stands de protagonista
+  (golpes de 120–140 de poder no nível 15–20, área antes do 25 e um golpe de
+  K.O.). Todos os golpes do vazio causam dano de Trevas.
+
+  | Nível | Golpe | Poder / SP | Efeito | Animação |
+  |---|---|---|---|---|
+  | — | ataque normal | arma "Cream" | | **golpe de caratê**: a mão em lâmina desce num rastro branco |
+  | 1 | Void Bite | 28 / 6 | Short; Bleed | a caveira grita e a bocarra fecha, com sangue |
+  | 3 | Erasure | 32 / 9 | ignora DEF; Weak | o vazio abre no alvo e deixa um buraco redondo |
+  | 5 | Ride | | voa dentro do vazio | |
+  | 6 | Swallow Whole | 60 / 12 | **absorve o HP** | a caveira engole; o sangue escorre até você |
+  | 8 | Erasure II | 60 / 15 | ignora DEF; Fear + Weak | três mordidas seguidas, três GAONs |
+  | 10 | Scatter into Darkness | — / 18 | executa quem tem ≤ 25% de HP (em chefes, 15%) | dark space em cada vítima |
+  | 12 | Into the Void | 60 / 20 | cura e remove Fear, Weak, Bleed, Poison, Dizzy | o Cream engole a si mesmo |
+  | 14 | **Black Hole** (novo) | 45 / 18 | **todos os inimigos**; Middle; Fear | um buraco puxa tudo para o centro |
+  | 15 | Total Erasure | 125 / 28 | ignora DEF; Fear, Bleed, Weak e **chance de K.O.** | a caveira paira, o vazio incha e tentáculos saem |
+  | 19 | Spit Out | 90 / 20 | Middle; Dizzy | a caveira cospe destroços em ondas |
+  | 20 | Dark Space | 160 / 32 | ignora DEF; Bleed e **chance de K.O.** | a porta do nada abre e a caveira morde |
+  | 22 | **Supernova** (novo) | 115 / 34 | **todos**; Fear + Bleed | o vazio explode, com chuva de caveiras e sangue |
+  | 25 | Blood Offering | — / 0 | −35% HP máx., SP cheio | flash vermelho |
+  | 28 | **Dark Matter** (novo) | — / 30 | todos perdem **2× o HP que você perdeu** (a versão do chefe só sai com HP baixo) | Supernova |
+  | 30 | Void Sphere | 140 / 24 | **Long**; ignora DEF; Fear | os olhos espiam, a esfera atravessa e cava um túnel |
+  | 50 | Event Horizon | 200 / 150 | **todos**; ignora DEF; Fear, Bleed, Weak, K.O. | o vazio engole a tela, com caveiras à deriva |
 
   As animações (`tools/cream_battle.py`) usam a arte do próprio jogo:
   - as manchas, os anéis, os tentáculos e a caveira roxa de `ankoku.png`;
@@ -132,8 +141,7 @@ só sem o painel.
   - o sangue da mordida do Wildhearts (`wildbite`);
   - a bocarra de dentes de `etc purple`.
 
-  As Erasures começam com o golpe de caratê e depois a esfera rola pelo ponto
-  atingido. Neste jogo o Stand é um equipamento do tipo arma: o Cream tem a
+  O golpe de caratê é só o ataque normal. Neste jogo o Stand é um equipamento do tipo arma: o Cream tem a
   arma "Cream" (o Red Garland aparecia no status e dava a animação do ataque),
   e as mensagens das técnicas não falam mais "Red Garland!" nem em socos.
 - **Situações de luta** (28, só com o usuário do Cream no grupo): a condição da
