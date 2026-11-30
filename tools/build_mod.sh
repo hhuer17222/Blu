@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Build the Blu mod from an untouched copy of 7SU-R v1.2.23.
+#
+# Usage: tools/build_mod.sh "path/to/7SU-R v1.2.23" OUT_DIR [path/to/lcf2xml]
+#
+# Produces:
+#   OUT_DIR/game/              full modded copy of the game (ready to play)
+#   OUT_DIR/blu-mod-patch.zip  only the files the mod adds/changes, to extract
+#                              over an existing 7SU-R v1.2.23 folder
+set -euo pipefail
+GAME="$1"; OUT="$2"; LCF2XML="${3:-lcf2xml}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+
+[[ -f "$GAME/RPG_RT.ldb" ]] || { echo "not a game folder: $GAME" >&2; exit 1; }
+rm -rf "$OUT/game"; mkdir -p "$OUT"
+cp -r "$GAME" "$OUT/game"
+
+python3 "$HERE/battle_hud.py" "$OUT/game" --lcf2xml "$LCF2XML" --all-troops
+
+# Map sprites made with charset_builder.py
+if compgen -G "$HERE/../sprites/CharSet/*.png" >/dev/null; then
+  cp "$HERE"/../sprites/CharSet/*.png "$OUT/game/CharSet/"
+fi
+
+cd "$OUT/game"
+rm -f "$OUT/blu-mod-patch.zip"
+zip -q -X "$OUT/blu-mod-patch.zip" RPG_RT.ldb EasyRPG.ini Picture/hud_*.png \
+  $(cd "$HERE/../sprites/CharSet" 2>/dev/null && ls *.png 2>/dev/null | sed 's|^|CharSet/|')
+echo "built: $OUT/game and $OUT/blu-mod-patch.zip"

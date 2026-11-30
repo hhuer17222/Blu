@@ -3,3 +3,5 @@ __pycache__/
 # o jogo base não é versionado
 7SU-R*/
 *.zip
+out/
+build/

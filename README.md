@@ -1,12 +1,36 @@
 # Blu — mod de 7SU-R (v1.2.23)
 
-Mod do fangame **7SU-R** (RPG Maker 2003). Este repositório guarda **apenas os
+Mod do fangame **7SU-R** (RPG Maker 2000 v1.61, sem patches). Este repositório guarda **apenas os
 arquivos novos/alterados** e as ferramentas usadas para gerá-los; o jogo base
 não é incluído.
+
+## Recursos do mod
+
+### Grupo visível na batalha (estilo Persona 2)
+
+![HUD em batalha](docs/hud-easyrpg.png)
+
+- Retrato de cada membro do grupo (rosto do próprio jogo) com barras de HP e SP,
+  dois de cada lado da tela, deixando o centro para os inimigos.
+- Quem perdeu HP é empurrado para fora com tom vermelho e volta deslizando;
+  quem está nocauteado fica cinza; HP baixo deixa a barra vermelha.
+- O protagonista usa o rosto escolhido pelo jogador (interruptor 359 + variável 28).
+- Atualiza no início da batalha e no começo de cada turno. O RPG Maker 2000 só
+  roda cada página de evento de batalha uma vez por turno, então não é a cada golpe.
+- Ordem dos retratos: o RM2000 não informa "quem está no espaço N do grupo";
+  o protagonista vem primeiro e os demais seguem a ordem de ID dos heróis.
+
+**Requer EasyRPG Player.** O `RPG_RT.exe` (RPG Maker 2000) não desenha imagens
+durante batalhas. O mod inclui um `EasyRPG.ini` que liga os comandos de imagem
+do RPG Maker 2003 no EasyRPG. No `RPG_RT.exe` o jogo continua funcionando,
+só sem o painel.
 
 ## Estrutura
 
 ```
+tools/build_mod.sh         monta o mod completo a partir do jogo original
+tools/battle_hud.py        painel do grupo em batalha (gera imagens + eventos)
+tools/shot.sh              roda o EasyRPG sem tela (Xvfb) e tira prints para teste
 tools/charset_builder.py   gerador de CharSets no estilo do jogo
 sprites/specs/*.json       definição de cada personagem (cabeça em ASCII + cores)
 sprites/CharSet/*.png      CharSets prontos para copiar para a pasta CharSet/ do jogo
@@ -51,11 +75,42 @@ python3 tools/charset_builder.py sprites/specs/akane.json \
 
 Até 8 specs podem ser passados de uma vez para preencher uma folha inteira.
 
-## Instalar no jogo
+## Montar o mod
 
-1. Copie os PNGs de `sprites/CharSet/` para a pasta `CharSet/` do jogo.
-2. No RPG Maker 2003 (ou editando o banco de dados via EasyRPG `lcf2xml`),
-   aponte o gráfico do herói/evento desejado para a nova folha e o slot.
+Precisa do `lcf2xml` da [liblcf](https://github.com/EasyRPG/liblcf) (EasyRPG):
+
+```bash
+git clone --depth 1 https://github.com/EasyRPG/liblcf.git
+```
+
+```bash
+cmake -S liblcf -B liblcf/build -DCMAKE_BUILD_TYPE=Release -DLIBLCF_ENABLE_TESTS=OFF
+```
+
+```bash
+cmake --build liblcf/build -j8
+```
+
+Depois, a partir de uma cópia **intacta** do 7SU-R v1.2.23:
+
+```bash
+tools/build_mod.sh "/caminho/7SU-R v1.2.23" out liblcf/build/lcf2xml
+```
+
+Gera `out/game/` (jogo já modificado) e `out/blu-mod-patch.zip` (só os
+arquivos novos/alterados: `RPG_RT.ldb`, `EasyRPG.ini`, `Picture/hud_*.png`,
+CharSets). Para instalar, extraia o zip por cima da pasta do jogo (faça backup
+do `RPG_RT.ldb` original) e abra com o EasyRPG Player.
+
+O mod altera o banco de dados com IDs novos, sem mexer nos existentes:
+variáveis 3341–3373, interruptor 1301, eventos comuns 202 (HUD Update) e
+203 (HUD Cleanup), imagens 38–49 e duas páginas novas no fim de cada grupo
+de inimigos.
+
+## Sprites novos
+
+Copie os PNGs de `sprites/CharSet/` para a pasta `CharSet/` do jogo e aponte o
+gráfico do herói/evento desejado para a nova folha e o slot.
 
 ## Personagens
 
