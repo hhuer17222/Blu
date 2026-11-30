@@ -8,8 +8,10 @@ Replace these files with final art later (same names and layouts).
 
 Outputs (inside GAME_DIR):
   CharSet/neet.png, CharSet/neet2.png   map sprites (see SPRITES for slots)
-  FaceSet/neet-face.png                 0 normal, 1 shaded, 2 blush, 3 teary,
-                                        4 panic, 5 smug
+  FaceSet/neet-face.png                 from sprites/neet_ref (the user's art):
+                                        0 normal, 1 shaded, 2 blush, 3 teary,
+                                        4 panic, 5 creepy grin, 6 grin + blush,
+                                        7 drooling
   Picture/lady-5.png                    full body for the appearance screen
   Picture/shasin-neetshoujo.png         group photo with the Crusaders
 
@@ -38,7 +40,6 @@ SPRITES = {
     ("Ruber Soul Protag", 6): ("neet2", 2),
     ("jojo-kids", 6): ("neet2", 3),
 }
-FACES = {("jojo-orichara", 3): 0, ("jojo-orichara2", 15): 1}
 # picture -> (output, [(box, headband rule), ...]); boxes limit edits to the girl
 PICTURES = {
     "lady-3": ("lady-5", [(None, False), ((90, 18, 152, 40), True)]),
@@ -129,57 +130,58 @@ def normalise_key(img, key):
 
 # ------------------------------------------------------------------ faces
 
+REF_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sprites", "neet_ref")
+BLUSH = (238, 150, 160)
+TEARS = (170, 215, 255)
+DROOL = (205, 230, 250)
+
+
 def paint(img, pts, col):
     for x, y in pts:
         if 0 <= x < img.width and 0 <= y < img.height:
             img.putpixel((x, y), col)
 
 
-def messy_hair(face, key):
-    """Stray strands sticking out of the hair silhouette (profile, facing left)."""
-    hair = (8, 6, 10)
-    strands = [(4, 0), (3, 1), (2, 2), (1, 3), (0, 4), (1, 2), (0, 6), (1, 7),
-               (2, 18), (3, 19), (2, 19), (6, 20), (7, 21)]
-    for x, y in strands:
-        if is_key(face.getpixel((x, y)), key) or face.getpixel((x, y)) == KEY:
-            face.putpixel((x, y), hair)
+def ref_face(name, mirror):
+    """48x48 face from the user's 50x50 reference (profile turned to the left
+    like every face in the game)."""
+    im = Image.open(os.path.join(REF_DIR, name)).convert("RGB").crop((1, 1, 49, 49))
+    return im.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if mirror else im
 
 
-def eye_bags(face):
-    # the eye sits at x 13-18, y 18-23 (profile facing left)
-    paint(face, [(14, 24), (15, 24), (16, 24), (17, 24)], (150, 128, 150))
-    paint(face, [(15, 25), (16, 25)], (200, 182, 196))
+def hatch(face, x0, y0, x1, y1, col=BLUSH):
+    """Manga blush: short diagonal strokes."""
+    for x in range(x0, x1, 3):
+        for k in range(3):
+            if y0 + k < y1:
+                paint(face, [(x + 2 - k, y0 + k)], col)
 
 
-def blush(face):
-    paint(face, [(14, 27), (15, 27), (16, 27), (17, 27), (15, 28), (16, 28), (17, 28), (18, 28)], (240, 160, 165))
-
-
-def tear(face):
-    paint(face, [(13, 24), (12, 25), (12, 26), (11, 27)], (150, 210, 255))
-
-
-def sweat(face):
-    paint(face, [(20, 11), (20, 12), (19, 13), (20, 13)], (170, 220, 255))
+def darker(face, f=0.55):
+    return face.point(lambda v: int(v * f))
 
 
 def make_faces(game):
+    """0 normal, 1 shaded, 2 blush, 3 teary, 4 panic, 5 creepy grin,
+    6 grin + blush (pervy), 7 drooling."""
+    calm = ref_face("ref_neutral.png", True)
+    grin = ref_face("ref_grin.png", False)
+    v = [calm, darker(calm)]
+    b = calm.copy(); hatch(b, 11, 31, 26, 34); v.append(b)
+    t = b.copy(); paint(t, [(20, 30), (20, 31), (19, 32), (19, 33), (19, 34), (18, 35), (18, 36), (18, 37)], TEARS); v.append(t)
+    p = calm.copy()
+    paint(p, [(30, 2), (29, 3), (30, 3), (31, 3), (29, 4), (30, 4), (31, 4), (30, 5),
+              (6, 8), (5, 9), (6, 9), (7, 9), (6, 10)], TEARS)
+    paint(p, [(2, 28), (3, 29), (4, 30), (2, 33), (3, 33), (4, 33)], (3, 3, 3))      # shiver lines
+    v.append(p)
+    v.append(grin)
+    gb = grin.copy(); hatch(gb, 35, 25, 46, 29); hatch(gb, 23, 26, 30, 29); v.append(gb)
+    d = gb.copy()
+    paint(d, [(24, 41), (24, 42), (23, 43), (23, 44), (23, 45), (24, 46), (24, 47)], DROOL)
+    paint(d, [(25, 43), (25, 44)], (250, 250, 255))
+    v.append(d)
     sheet = Image.new("RGB", (192, 192), KEY)
-    base = {}
-    for (name, idx), slot in FACES.items():
-        im, key = open_keyed(os.path.join(game, "FaceSet", name + ".png"))
-        x, y = (idx % 4) * 48, (idx // 4) * 48
-        f = normalise_key(neetify(im.crop((x, y, x + 48, y + 48)), key), key)
-        messy_hair(f, key)
-        eye_bags(f)
-        base[slot] = f
-    variants = [base[0], base[1]]
-    b = base[0].copy(); blush(b); variants.append(b)                    # 2 blush
-    t = base[0].copy(); blush(t); tear(t); variants.append(t)           # 3 teary
-    p = base[0].copy(); sweat(p); variants.append(p)                    # 4 panic
-    s = base[0].copy()                                                 # 5 smug (half-closed eye)
-    paint(s, [(x, y) for x in range(13, 19) for y in (18, 19, 20)], (8, 6, 10)); blush(s); variants.append(s)
-    for i, f in enumerate(variants):
+    for i, f in enumerate(v):
         sheet.paste(f, ((i % 4) * 48, (i // 4) * 48))
     save_indexed(sheet, os.path.join(game, "FaceSet", "neet-face.png"))
 
@@ -187,7 +189,9 @@ def make_faces(game):
 # ---------------------------------------------------------------- sprites
 
 HAIR = (22, 18, 28)
-HOOD, HOOD_DARK = (176, 174, 186), (128, 126, 140)
+HAIR_BLACK = (8, 6, 10)
+GLINT = (246, 246, 246)
+PHONE, PHONE_DARK = (168, 168, 168), (98, 98, 98)        # headphones (from the reference)
 STRINGS = (226, 224, 232)
 # variants that get the hoodie hood on the back (everyday clothes)
 HOODIE = {("jojo9", 2), ("shujinko5", 5), ("shujinko4", 5), ("shujinko-hidame", 5),
@@ -208,7 +212,7 @@ def head_box(cell):
 
 
 def neet_cell(cell, direction, hoodie, covered):
-    """One 24x32 frame: hoodie colours + messy hair (ahoge, tufts) + hood."""
+    """One 24x32 frame: hoodie colours, long hair over the eyes, headphones."""
     px = cell.load()
     hb = head_box(cell)
     if not hb:
@@ -232,31 +236,53 @@ def neet_cell(cell, direction, hoodie, covered):
     if covered:
         return cell
 
-    def put(x, y, col):
-        if 0 <= x < 24 and 0 <= y < 32:
+    def put(x, y, col, only_bg=False):
+        if 0 <= x < 24 and 0 <= y < 32 and (not only_bg or px[x, y] == KEY):
             px[x, y] = col
 
-    # ahoge: a strand sticking out of the top of the head
-    lean = 1 if direction != 3 else -1
-    for dx, dy in ((0, -1), (lean, -2), (lean, -3), (2 * lean, -3)):
-        put(cx + dx, top + dy, (8, 6, 10))
-    # messy tufts on the sides of the head
-    for x, y in ((x0 - 1, top + 4), (x0 - 1, top + 6), (x1 + 1, top + 5)):
-        if px[min(max(x + (1 if x < cx else -1), 0), 23), y] != KEY:
-            put(x, y, (8, 6, 10))
-    # hood on the back (seen from behind and from the sides)
-    if hoodie and direction == 0:
-        for x in range(cx - 3, cx + 3):
-            put(x, top + 8, HOOD)
-        for x in range(cx - 2, cx + 2):
-            put(x, top + 9, HOOD_DARK)
-        put(cx - 4, top + 8, (8, 6, 10)); put(cx + 3, top + 8, (8, 6, 10))
-    elif hoodie and direction in (1, 3):
-        back = x0 if direction == 1 else x1                       # back of the head
-        step = 1 if direction == 1 else -1
-        for dy in (7, 8):
-            put(back + step, top + dy, HOOD)
-        put(back, top + 8, (8, 6, 10))
+    def skin(x, y):
+        h, s, v = hsv(px[x, y])
+        return px[x, y] != KEY and 30 <= h * 360 <= 60 and 0.08 < s < 0.4 and v > 0.8
+
+    # long bangs over the eyes (only a creepy glint shows through)
+    rows = range(top + 3, top + 8)
+    for y in rows:
+        for x in range(x0, x1 + 1):
+            if skin(x, y):
+                put(x, y, HAIR_BLACK)
+    if direction == 2:
+        put(cx - 2, top + 7, GLINT)
+    elif direction in (1, 3):
+        front = x1 - 2 if direction == 1 else x0 + 2
+        if px[front, top + 7] == HAIR_BLACK:
+            put(front, top + 7, GLINT)
+    # headphones: band over the head, cups over the ears
+    if direction in (0, 2):
+        for x in range(x0 + 2, x1 - 1):
+            put(x, top + 1, PHONE)
+        for ex in (x0 - 1, x1 + 1):
+            for y in range(top + 4, top + 7):
+                put(ex, y, PHONE_DARK)
+        put(x0, top + 5, PHONE); put(x1, top + 5, PHONE)
+    else:
+        for y in range(top, top + 4):
+            put(cx, y, PHONE)
+        for x in range(cx - 1, cx + 2):
+            for y in range(top + 4, top + 7):
+                put(x, y, PHONE_DARK)
+        put(cx, top + 5, PHONE)
+    # long hair down to the elbows
+    for y in range(top + 8, min(top + 14, 32)):
+        if direction == 0:
+            xs = range(x0 + 1, x1)
+        elif direction == 2:
+            xs = (x0, x0 + 1, x1 - 1, x1)
+        else:
+            back = x0 if direction == 1 else x1
+            step = 1 if direction == 1 else -1
+            xs = (back, back + step, back + 2 * step)
+        for x in xs:
+            put(x, y, HAIR_BLACK, only_bg=direction == 2 and y > top + 11)
     return cell
 
 
@@ -278,11 +304,60 @@ def make_sprites(game):
         save_indexed(sheet, os.path.join(game, "CharSet", name + ".png"))
 
 
+# Restyle of the girl in the full-body pictures, in coordinates relative to
+# `origin`: bangs over the eyes, headphones, long hair behind the shoulders.
+PORTRAITS = {
+    "lady-5": dict(origin=(86, 10), bangs=(17, 19, 36, 33), glint=[(22, 29), (23, 29)],
+                   cup=(37, 33, 5), band=[(39, 28), (38, 18), (33, 11), (26, 8), (18, 10)],
+                   hair=[[(11, 36), (19, 41), (21, 64), (16, 67), (12, 62), (9, 50)],
+                         [(39, 38), (46, 40), (49, 58), (45, 64), (41, 60)]], behind=True),
+    "shasin-neetshoujo": dict(origin=(40, 88), bangs=(12, 20, 31, 31), glint=[(16, 28)],
+                              cup=(32, 29, 4), band=[(34, 25), (33, 17), (29, 11), (23, 9), (15, 11)],
+                              hair=[[(8, 34), (13, 37), (15, 52), (11, 56), (7, 50)]], behind=False),
+}
+
+
+def restyle_portrait(im, key, spec):
+    from PIL import ImageDraw
+    ox, oy = spec["origin"]
+    px = im.load()
+    bx0, by0, bx1, by1 = spec["bangs"]
+    for x in range(ox + bx0, ox + bx1):
+        bottom = by1 - (0, 2, 1, 3, 0, 1)[x % 6]                       # ragged fringe
+        for y in range(oy + by0, oy + bottom):
+            h, s, v = hsv(px[x, y])
+            if not is_key(px[x, y], key) and v > 0.45:                 # skin, eyes, highlights
+                px[x, y] = HAIR_BLACK
+    for x, y in spec["glint"]:
+        px[ox + x, oy + y] = GLINT
+    mask = Image.new("L", im.size, 0)
+    md = ImageDraw.Draw(mask)
+    for poly in spec["hair"]:
+        md.polygon([(ox + x, oy + y) for x, y in poly], fill=255)
+    mp = mask.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if mp[x, y] and (not spec["behind"] or is_key(px[x, y], key)):
+                px[x, y] = HAIR_BLACK
+    d = ImageDraw.Draw(im)
+    band = [(ox + x, oy + y) for x, y in spec["band"]]
+    d.line(band, fill=(3, 3, 3), width=4)
+    d.line(band, fill=PHONE, width=2)
+    cx, cy, r = spec["cup"]
+    cx, cy = ox + cx, oy + cy
+    d.ellipse((cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1), fill=(3, 3, 3))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=PHONE)
+    d.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=PHONE_DARK)
+    d.point((cx, cy), fill=(3, 3, 3))
+    return im
+
+
 def make_pictures(game):
     for src, (dst, passes) in PICTURES.items():
         im, key = open_keyed(os.path.join(game, "Picture", src + ".png"))
         for box, headband in passes:
             im = neetify(im, key, box, headband)
+        im = restyle_portrait(im, key, PORTRAITS[dst])
         save_indexed(normalise_key(im, key), os.path.join(game, "Picture", dst + ".png"))
 
 

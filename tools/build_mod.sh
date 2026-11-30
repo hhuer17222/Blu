@@ -21,6 +21,7 @@ python3 "$HERE/cream_assets.py" "$OUT/game"
 python3 "$HERE/cream_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
 python3 "$HERE/battle_hud.py" "$OUT/game" --lcf2xml "$LCF2XML" --all-troops
 python3 "$HERE/extras_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
+python3 "$HERE/world_mod.py" "$OUT/game" --lcf2xml "$LCF2XML"
 
 # Map sprites made with charset_builder.py
 if compgen -G "$HERE/../sprites/CharSet/*.png" >/dev/null; then

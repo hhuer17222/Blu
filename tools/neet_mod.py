@@ -58,9 +58,10 @@ CHARSETS = {
 }
 FACES = {("jojo-orichara", 3): ("neet-face", 0), ("jojo-orichara2", 15): ("neet-face", 1)}
 PICTURES = {"lady-3": "lady-5", "shasin-kogarashoujo": "shasin-neetshoujo"}
-TEXT = {"headband": "hoodie strings"}
+TEXT = {"headband": "headphones"}
 FACE_WIDTH = 34                # characters per line when a face is shown
-F_NORMAL, F_SHADED, F_BLUSH, F_TEARY, F_PANIC, F_SMUG = range(6)
+F_NORMAL, F_SHADED, F_BLUSH, F_TEARY, F_PANIC, F_SMUG, F_PERV, F_DROOL = range(8)
+F_CREEPY = F_SMUG                # the wide-eyed grin from the reference art
 
 
 # =============================================================== event DSL
@@ -122,10 +123,11 @@ class Story(Cmds):
 # =============================================================== scenes
 
 def scene_appearance(c):
-    c.say("Abdul", "\"...Hm. Pale skin. Dark circles. A hoodie that",
-          "has clearly been slept in.\"")
-    c.say("Abdul", "\"Are you... sure this is how you look?\"")
-    c.add(10140, [0], "...Yes./It's a lifestyle choice.")
+    c.say("Abdul", "\"...Hm. Hair down to your elbows, covering",
+          "both eyes. Headphones. A hoodie that has",
+          "clearly been slept in.\"")
+    c.say("Abdul", "\"And... is that a ramen stain?\"")
+    c.add(10140, [0], "...Yes./It's a lifestyle choice./Fuhehe...")
     c.add(20140, [0], "...Yes.")
     c.indent += 1
     c.me("\"...Yes. Please stop looking at me.\"")
@@ -133,7 +135,14 @@ def scene_appearance(c):
     c.indent -= 1
     c.add(20140, [1], "It's a lifestyle choice.")
     c.indent += 1
-    c.me("\"It's not a hoodie. It's a lifestyle.\"")
+    c.me("\"It's not a stain. It's a lifestyle.\"")
+    c.add(10)
+    c.indent -= 1
+    c.add(20140, [2], "Fuhehe...")
+    c.indent += 1
+    c.me("\"Fuhehe... You noticed my stain... Nobody ever notices",
+         "anything about me... You must really be looking...\"", face=F_PERV)
+    c.say("Abdul", "\"I-I was not looking in THAT way!\"")
     c.add(10)
     c.indent -= 1
     c.add(20141)
@@ -993,6 +1002,241 @@ TALK_VARIANTS = {
 }
 
 
+# ---- the weird, gross, shameless side of her (more nights, chats, quips) -------
+
+def weird_shower(c):
+    c.say("Polnareff", "\"Mademoiselle... when did you last shower?\"")
+    c.me("\"Define 'shower'.\"")
+    c.say("Polnareff", "\"Water! Soap! Falling from above!\"")
+    c.me("\"Then...\\| Hong Kong.\\| It rained.\"", face=F_CREEPY)
+    c.say("Polnareff", "\"That was TWO WEEKS AGO!\"")
+    c.me("\"Fuhehe... my natural musk is a defense mechanism.\\|",
+         "Stand users can't get close to me.\"")
+    c.narr("That night, Polnareff locked you in the bathroom",
+           "until you came out smelling like a flower.")
+    c.fp("polnareff")
+
+
+def weird_notebook(c):
+    c.narr("You were drawing in your notebook under the",
+           "covers, giggling.")
+    c.say("Kakyoin", "\"...What are you drawing?\"")
+    c.me("\"N-Nothing!\\| Just... a story!\\| About two tall",
+         "boys who fight evil and are VERY close friends!\"", face=F_PANIC)
+    c.say("Kakyoin", "\"...Is that me?\\| And... Jotaro?\"")
+    c.me("\"No!\\| It's 'Kakeyoin' and 'Jotarou'.\\| Completely",
+         "different people.\"", face=F_PERV)
+    c.say("Kakyoin", "\"Why are we holding hands?\"")
+    c.me("\"For... balance.\\| On a boat.\\| Fuhehe...\"", face=F_DROOL)
+    c.say("Kakyoin", "\"......I'm going to bed.\"")
+    c.fp("kakyoin")
+
+
+def weird_collection(c):
+    c.narr("Joseph found a small plastic bag in your",
+           "backpack, carefully labeled.")
+    c.say("Joseph", "\"'Hair, Polnareff, Day 12'...?\\| 'Cherry stem,",
+          "Kakyoin, chewed'...?\\| OH MY GOD!\"")
+    c.me("\"Those are souvenirs!\\| Everyone else buys",
+         "keychains!\"", face=F_PANIC)
+    c.say("Joseph", "\"Is there one with my name on it?!\"")
+    c.me("\"...Fuhehe.\\| Don't check your hat.\"", face=F_CREEPY)
+    c.say("Joseph", "\"WHAT DID YOU TAKE FROM MY HAT?!\"")
+    c.fp("joseph")
+
+
+def weird_abdul_arms(c):
+    c.say("Abdul", "\"Is something wrong? You have been staring at",
+          "me for quite some time.\"")
+    c.me("\"Your arms are like...\\| sculpted fire.\\|",
+         "Sorry. I'm sketching you.\\| Don't move.\"", face=F_PERV)
+    c.say("Abdul", "\"I-I would prefer if you did not.\"")
+    c.me("\"Too late.\\| I've already drawn you sixteen times.\\|",
+         "You're my most popular character.\"", face=F_DROOL)
+    c.say("Abdul", "\"...Popular with WHOM?\"")
+    c.me("\"Me.\"")
+    c.fp("abdul")
+
+
+def weird_iggy_smell(c):
+    c.narr("Iggy sniffed you, made a face, and rolled on",
+           "his back.")
+    c.me("\"...He's rolling in my scent.\\| That means he",
+         "likes me, right?\"", face=F_CREEPY)
+    c.say("Joseph", "\"Kid, that means you smell like something he",
+          "found dead in an alley.\"")
+    c.me("\"......Same thing.\"")
+    c.fp("iggy")
+
+
+def weird_night_noises(c):
+    c.narr("At 3 AM, a strange noise woke up the whole",
+           "floor.")
+    c.narr("*Click click click click click click*")
+    c.say("Jotaro", "\"......What are you doing.\"")
+    c.me("\"Speedrunning.\\| Don't break my focus.\\| I haven't",
+         "blinked in forty minutes.\"", face=F_CREEPY)
+    c.say("Jotaro", "\"Your eyes are bleeding.\"")
+    c.me("\"That's just how they look.\"")
+    c.fp("jotaro")
+
+
+def weird_food(c):
+    c.narr("At breakfast, you mixed cereal, cola and the",
+           "hotel's free honey packets in one bowl.")
+    c.say("Polnareff", "\"...Mon Dieu. What IS that?\"")
+    c.me("\"Breakfast of champions.\\| Want some? I licked",
+         "the spoon only a little.\"", face=F_CREEPY)
+    c.say("Polnareff", "\"NON!\"")
+    c.me("\"(Fuhehe... more for me.)\"")
+
+
+def weird_pillow(c):
+    c.narr("You took a large pillow out of your bag and",
+           "carefully set it on the bed.")
+    c.say("Kakyoin", "\"...Is that a pillow with a face on it?\"")
+    c.me("\"This is Takeshi.\\| He's been with me through",
+         "everything.\\| Say hi, Takeshi.\"", face=F_CREEPY)
+    c.say("Kakyoin", "\"......Hello, Takeshi.\"")
+    c.me("\"He says you have a nice voice.\\| ...He also",
+         "says other things. I won't repeat them.\"", face=F_PERV)
+    c.fp("kakyoin")
+
+
+def weird_photo(c):
+    c.narr("Joseph was showing everyone his new camera.")
+    c.say("Joseph", "\"Hey, kid! Smile for the photo!\"")
+    c.me("\"Fuhehehehe...\"", face=F_CREEPY)
+    c.narr("The photo came out.\\| Everyone looked away from",
+           "it at the same time.")
+    c.say("Joseph", "\"...Is that a smile or a threat?\"")
+    c.me("\"Both.\"")
+    c.fp("joseph")
+
+
+def weird_monologue(c):
+    c.me("\"(Things I've done on this trip:\\| Fought a",
+         "Stand.\\| Got rescued by a hot delinquent.\\|",
+         "Haven't changed socks.)\"")
+    c.me("\"(...I'm living my best life.\\| Fuhehe.)\"", face=F_CREEPY)
+
+
+WEIRD_BANTER = [("polnareff", weird_shower), ("kakyoin", weird_notebook),
+                ("joseph", weird_collection), ("abdul", weird_abdul_arms),
+                ("iggy", weird_iggy_smell), ("jotaro", weird_night_noises),
+                ("polnareff", weird_food), ("kakyoin", weird_pillow),
+                ("joseph", weird_photo), (None, weird_monologue)]
+
+
+WEIRD_TALKS = {
+    "jotaro": [
+        lambda c: (c.me("\"Jotaro... can I smell your hat?\""),
+                   c.say("Jotaro", "\"No.\""),
+                   c.me("\"Just a little.\\| Like a sample.\"", face=F_PERV),
+                   c.say("Jotaro", "\"...Yare yare daze.\\| Get away from me.\"")),
+        lambda c: (c.say("Jotaro", "\"Why are you writing down everything I say?\""),
+                   c.me("\"For the wiki.\\| Your fanbase deserves accuracy.\"", face=F_CREEPY),
+                   c.say("Jotaro", "\"I don't have a fanbase.\""),
+                   c.me("\"You have one.\\| Her name is me.\"")),
+        lambda c: (c.narr("You were walking very close behind Jotaro,",
+                          "breathing loudly."),
+                   c.say("Jotaro", "\"...Stop breathing on my neck.\""),
+                   c.me("\"I have a deviated septum!\\| It's medical!\"", face=F_PANIC)),
+    ],
+    "kakyoin": [
+        lambda c: (c.say("Kakyoin", "\"Do you... want the last cherry?\""),
+                   c.me("\"Only if you do the rero rero thing first.\\| I",
+                        "want to record it.\"", face=F_DROOL),
+                   c.say("Kakyoin", "\"...Why?\""),
+                   c.me("\"ASMR.\\| For my channel.\\| It has three viewers.\"")),
+        lambda c: (c.say("Kakyoin", "\"Your headphones are always on. What are you",
+                         "listening to?\""),
+                   c.me("\"Nothing.\\| They're not plugged in.\\| They're so",
+                        "people don't talk to me.\"", face=F_CREEPY),
+                   c.say("Kakyoin", "\"...But I'm talking to you.\""),
+                   c.me("\"I know.\\| I left a little gap for you.\"", face=F_PERV)),
+        lambda c: (c.say("Kakyoin", "\"You ship me with Jotaro, don't you.\""),
+                   c.me("\"I ship you with everyone.\\| I don't",
+                        "discriminate.\"", face=F_PERV),
+                   c.say("Kakyoin", "\"...Even Polnareff?\""),
+                   c.me("\"ESPECIALLY Polnareff.\\| The hair is a",
+                        "metaphor.\"", face=F_DROOL),
+                   c.say("Kakyoin", "\"For WHAT?\"")),
+    ],
+    "joseph": [
+        lambda c: (c.say("Joseph", "\"Kid, did you just eat gum off the bottom of",
+                         "the table?\""),
+                   c.me("\"It was still sweet.\\| Waste not, want not.\"", face=F_CREEPY),
+                   c.say("Joseph", "\"OH... MY... GOD!\"")),
+        lambda c: (c.say("Joseph", "\"Why do you keep calling me 'Grandpa Senpai'?\""),
+                   c.me("\"It's a term of respect where I come from.\""),
+                   c.say("Joseph", "\"Where you come from is JAPAN, and nobody",
+                         "says that!\""),
+                   c.me("\"My room is its own country.\"")),
+    ],
+    "abdul": [
+        lambda c: (c.say("Abdul", "\"Your aura... is a strange color today.\""),
+                   c.me("\"That's not my aura.\\| That's the curry I ate",
+                        "yesterday.\"", face=F_CREEPY),
+                   c.say("Abdul", "\"......\"")),
+        lambda c: (c.me("\"Mr. Abdul, can you read my fortune again?\\| The",
+                        "romance part.\\| In detail.\"", face=F_PERV),
+                   c.say("Abdul", "\"The cards say...\\| 'Please take a bath",
+                         "first.'\""),
+                   c.me("\"The cards are mean.\"", face=F_TEARY)),
+    ],
+    "polnareff": [
+        lambda c: (c.say("Polnareff", "\"Hey! Why are you staring at my hair like that?\""),
+                   c.me("\"I'm wondering what it tastes like.\"", face=F_DROOL),
+                   c.say("Polnareff", "\"...Pourquoi?!\""),
+                   c.me("\"Hair spray has notes.\\| Like wine.\"")),
+        lambda c: (c.say("Polnareff", "\"Mademoiselle, your socks are... sticking to",
+                         "the floor.\""),
+                   c.me("\"They do that.\\| They're loyal.\"", face=F_CREEPY)),
+    ],
+    "iggy": [
+        lambda c: (c.narr("You offered Iggy a bite of something you found",
+                          "in your hoodie pocket."),
+                   c.narr("Iggy, a dog who eats garbage, refused."),
+                   c.me("\"...Rude.\"")),
+        lambda c: (c.me("\"Iggy... you and me... we're both gremlins.\""),
+                   c.say("Iggy", "\"*Grrr...*\""),
+                   c.me("\"Fuhehe... he agrees.\"", face=F_CREEPY)),
+    ],
+}
+
+
+HUNGRY_QUIPS = [
+    quip_hungry,
+    lambda c: c.me("\"(I could eat the crumbs in my hoodie pocket.\\|",
+                   "There's a whole ecosystem in there.)\"", face=F_CREEPY),
+    lambda c: c.me("\"(Hunger... my old friend.\\| Back home I'd lick",
+                   "the ramen lid first.\\| It's the best part.)\"", face=F_DROOL),
+    lambda c: c.me("\"(If Kakyoin drops another cherry, I'm not",
+                   "letting it hit the ground.)\"", face=F_PERV),
+]
+THIRSTY_QUIPS = [
+    quip_thirsty,
+    lambda c: c.me("\"(Jotaro left half a cola over there...\\| It's",
+                   "basically an indirect kiss.\\| Fuhehe...)\"", face=F_DROOL),
+    lambda c: c.me("\"(I'm so thirsty I could drink the sink water.\\|",
+                   "...Again.)\"", face=F_CREEPY),
+]
+
+
+def random_quip(quips):
+    def scene(c):
+        c.rand(QUIP_VAR[0], 0, len(quips) - 1)
+        for i, fn in enumerate(quips):
+            c.if_var(QUIP_VAR[0], 0, i)
+            fn(c)
+            c.end_if()
+    return scene
+
+
+QUIP_VAR = [None]               # set in patch_db
+
+
 # =============================================================== common events
 
 class Ids:
@@ -1099,7 +1343,7 @@ def ce_night(V, ce_confess):
     c.end_if()
     # otherwise: banter, cycling through the list
     c.if_var(V["done"], 0, 0)
-    for i, (who, scene) in enumerate(BANTER + MORE_BANTER):
+    for i, (who, scene) in enumerate(BANTER + MORE_BANTER + WEIRD_BANTER):
         c.if_var(V["banter"], 0, i)
         if who:
             c.if_actor(ACT[who], has_else=True)
@@ -1111,7 +1355,7 @@ def ce_night(V, ce_confess):
             scene(c)
         c.end_if()
     c.var(V["banter"], 1, 0, 1)
-    c.var(V["banter"], 5, 0, len(BANTER + MORE_BANTER))
+    c.var(V["banter"], 5, 0, len(BANTER + MORE_BANTER + WEIRD_BANTER))
     c.end_if()
     c.end_if()
     return c.list
@@ -1422,7 +1666,7 @@ def append_neet(cmds, new_cmds, roll_var, chance=3):
 
 def talk_cmds(who, V):
     """One of the chats for this Crusader, picked at random."""
-    options = [TALKS[who]] + TALK_VARIANTS.get(who, [])
+    options = [TALKS[who]] + TALK_VARIANTS.get(who, []) + WEIRD_TALKS.get(who, [])
     c = Story()
     c.rand(V["roll2"], 0, len(options) - 1)
     for i, fn in enumerate(options):
@@ -1485,7 +1729,8 @@ def patch_db(db, stats):
         orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
         set_commands(by_id[ce_id], wrap_for_neet(orig, talk_cmds(who, V), V["roll"]))
 
-    for ce_id, quip in ((CE_HUNGRY, quip_hungry), (CE_THIRSTY, quip_thirsty)):
+    QUIP_VAR[0] = V["roll2"]
+    for ce_id, quip in ((CE_HUNGRY, random_quip(HUNGRY_QUIPS)), (CE_THIRSTY, random_quip(THIRSTY_QUIPS))):
         orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
         set_commands(by_id[ce_id], append_neet(orig, story_cmds(quip), V["roll"]))
 
