@@ -45,6 +45,7 @@ CE_TALK = {86: "jotaro", 87: "kakyoin", 88: "joseph", 89: "abdul", 90: "polnaref
 SW_ABDUL_DEAD = 216
 ACT = {"jotaro": 1, "joseph": 2, "abdul": 3, "kakyoin": 4, "polnareff": 5, "iggy": 6}
 ANIM_CREAM = 136
+ANIM_ERASE = 276                  # 'erasepresence'
 RG_ANIMS = {247, 293, 336, 348, 349, 392}
 GRAPHICS = {("jojo-orisuta01", 0): ("jojo-stand4", 0)}   # the game's own Cream sprite
 PICTURES = {"RedGarland": "Cream", "RedGarland2ENG": "Cream2ENG"}
@@ -67,6 +68,25 @@ SKILL_NAMES = [   # (part of Red Garland skill name, Cream name, description)
     ("Rush Attack", "Void Charge", "Charges from inside the void. +Fear (M)"),
 ]
 GATE = (VAR_PROTAG, CREAM)        # "the protagonist is the Cream user"
+
+# Battle design. In this game a skill's range is its attribute: Short (1),
+# Middle (2) or Long (3); every enemy resists each range differently. Punches
+# add "Blowback" (state 27). Cream erases instead of punching, so its moves
+# ignore defense, devour HP, and can strike from inside the void (Long).
+ATTR_SHORT, ATTR_MIDDLE, ATTR_LONG, ATTR_PHYSICAL = 1, 2, 3, 4
+ST_BERSERK, ST_FEAR, ST_BLEED, ST_WEAK = 5, 10, 36, 39
+TUNING = {   # Cream skill name -> overrides
+    "Void Bite": dict(states={ST_BLEED}, attrs={ATTR_SHORT}),
+    "Cream": dict(ignore_defense=True, states={ST_WEAK}, attrs={ATTR_SHORT}),
+    "Cream II": dict(ignore_defense=True, states={ST_FEAR, ST_WEAK}, attrs={ATTR_SHORT}),
+    "Cream III": dict(ignore_defense=True, states={ST_FEAR, ST_WEAK, ST_BLEED}, attrs={ATTR_SHORT}),
+    "Devour": dict(absorb=True, power=55, states=set(), attrs={ATTR_SHORT}),
+    "Annihilate": dict(ignore_defense=True, power=150, states={ST_BLEED}, attrs={ATTR_SHORT}),
+    "Spit Out": dict(attrs={ATTR_MIDDLE, ATTR_PHYSICAL}),
+    "Void Charge": dict(attrs={ATTR_LONG}, states={ST_FEAR}),
+    "Event Horizon": dict(scope=1),                     # every enemy
+}
+INTO_VOID_LEVEL = 12
 
 
 # =============================================================== cloning
@@ -244,12 +264,81 @@ def add_skills(db):
             e.find("name").text = "Void " + name
         if e.find("animation_id") is not None:
             e.find("animation_id").text = str(ANIM_CREAM)
+        tune(e, TUNING.get((e.findtext("name") or "").strip(), {}))
         skills.append(e)
         mapping[sid] = new_id
     return mapping
 
 
-def add_actor(db, skill_map):
+def set_flags(e, tag, ids):
+    """state_effects / attribute_effects are T/F lists (index = id - 1)."""
+    el = e.find(tag)
+    n = max([len((el.text or "").split())] + list(ids))   # lists may be stored truncated
+    el.text = " ".join("T" if (i + 1) in ids else "F" for i in range(n)) or None
+
+
+def tune(e, t):
+    if t.get("ignore_defense"):
+        e.find("ignore_defense").text = "T"
+    if t.get("absorb"):
+        e.find("absorb_damage").text = "T"
+    if "power" in t:
+        e.find("power").text = str(t["power"])
+    if "scope" in t:
+        e.find("scope").text = str(t["scope"])
+    if "states" in t:
+        set_flags(e, "state_effects", t["states"])
+    if "attrs" in t:
+        set_flags(e, "attribute_effects", t["attrs"])
+
+
+def add_void_state(db):
+    """State 'Void': hidden in the void, recovers 15% HP per turn for 3 turns."""
+    states = db.find("states")
+    src = [x for x in states if x.get("id") == "0051"][0]
+    e = copy.deepcopy(src)
+    sid = len(states) + 1
+    e.set("id", f"{sid:04d}")
+    # RPG Maker 2000 states cannot grant evasion or raise stats; they can heal
+    # every turn, so hiding in the void regenerates the user.
+    vals = dict(name="Void", color="5", restriction="0", hold_turn="3", auto_release_prob="100",
+                release_by_damage="0", restrict_skill="F", restrict_magic="F",
+                hp_change_type="1", hp_change_max="15", hp_change_val="0",
+                message_actor="%S vanished into the void!", message_enemy="%S vanished into the void!",
+                message_already="%S is already inside the void!",
+                message_affected="%S is hiding inside the void...",
+                message_recovery="%S came back out of the void!")
+    for k, v in vals.items():
+        if e.find(k) is not None:
+            e.find(k).text = v
+    states.append(e)          # per-state T/F lists are stored truncated: nothing to resize
+    return sid
+
+
+def add_into_void(db, state_id):
+    skills = db.find("skills")
+    src = [x for x in skills if x.get("id") == "0393"][0]       # a self-targeted skill
+    e = copy.deepcopy(src)
+    new_id = len(skills) + 1
+    e.set("id", f"{new_id:04d}")
+    for k, v in dict(name="Into the Void", type="0", sp_cost="20", scope="2", power="0",
+                     physical_rate="0", magical_rate="0", variance="0", hit="100",
+                     affect_hp="F", affect_sp="F", affect_attack="F", affect_defense="F",
+                     affect_spirit="F", affect_agility="F", absorb_damage="F",
+                     ignore_defense="F", reverse_state_effect="T",
+                     animation_id=str(ANIM_ERASE)).items():
+        if e.find(k) is not None:
+            e.find(k).text = v
+    e.find("description").text = "Hides inside the void. Recovers 15% HP per turn."
+    e.find("using_message1").text = " hid inside the void!"
+    e.find("using_message2").text = None
+    set_flags(e, "state_effects", {state_id})
+    set_flags(e, "attribute_effects", set())
+    skills.append(e)
+    return new_id
+
+
+def add_actor(db, skill_map, into_void=None):
     actors = db.find("actors")
     src = [a for a in actors if int(a.get("id")) == TEMPLATE][0]
     while len(actors) < CREAM - 1:
@@ -263,6 +352,17 @@ def add_actor(db, skill_map):
     for l in a.find("skills"):
         sid = int(l.findtext("skill_id"))
         l.find("skill_id").text = str(skill_map.get(sid, sid))
+    if into_void:
+        lst = a.find("skills")
+        learn = copy.deepcopy(lst[0])
+        learn.find("level").text = str(INTO_VOID_LEVEL)
+        learn.find("skill_id").text = str(into_void)
+        items = sorted(list(lst) + [learn], key=lambda l: int(l.findtext("level")))
+        for l in list(lst):
+            lst.remove(l)
+        for k, l in enumerate(items, 1):
+            l.set("id", f"{k:04d}")
+            lst.append(l)
     actors.append(a)
 
 
@@ -376,6 +476,262 @@ NIGHTS = [(night_1, 0, None), (night_2, 15, "abdul"), (night_3, 25, "kakyoin"),
           (night_4, 35, "jotaro"), (night_5, 50, None), (night_6, 60, "polnareff")]
 
 
+# =============================================================== more Cream
+
+# ---- bosses that react to Cream ------------------------------------------------
+
+def cb_tower(c, V):
+    c.me("\"(A Stand that rips out tongues...\\| Cream rips",
+         "out everything.)\"")
+
+
+def cb_polnareff(c, V):
+    c.say("Polnareff", "\"Hm? Your Stand...\\| It has no presence at all!\"")
+    c.me("\"That's the point.\"")
+
+
+def cb_dark_blue_moon(c, V):
+    c.narr("Cream drank a hole into the water around you.")
+    c.me("\"(The sea can't drown something that's already",
+         "nothing.)\"")
+
+
+def cb_wheel(c, V):
+    c.me("\"Cream.\\| Eat the tires.\"")
+
+
+def cb_lovers(c, V):
+    c.me("\"(A Stand hiding inside a brain...\\| If Cream goes",
+         "in there, it takes the brain with it.)\"")
+    c.me("\"(...I'll have to be careful for once.)\"")
+
+
+def cb_sun(c, V):
+    c.me("\"(Cream can erase anything it touches...\\| except",
+         "the sky.)\"")
+
+
+def cb_death13(c, V):
+    c.say("Death 13", "\"Lalalala~!\\| No Stands allowed in dreams!\"")
+    c.me("\"(Cream isn't here.\\| For the first time in weeks,",
+         "it's quiet...)\"")
+    c.me("\"(...I hate it.)\"")
+
+
+def cb_hol_horse(c, V):
+    c.say("Hol Horse", "\"Heh. My bullets never miss!\"")
+    c.me("\"They will now.\\| Cream eats bullets.\"")
+
+
+def cb_rubber_soul(c, V):
+    c.say("Rubber Soul", "\"Yellow Temperance eats anything it touches!\"")
+    c.me("\"So does Cream.\\| Let's see who's hungrier.\"")
+
+
+def cb_geb(c, V):
+    c.me("\"(He can only hear us...\\| and Cream makes no sound",
+         "at all.)\"")
+
+
+def cb_pet_shop(c, V):
+    c.me("\"(Ice missiles...\\| Cream doesn't even need to",
+         "dodge. It just takes them.)\"")
+
+
+def cb_darby(c, V):
+    c.say("D'Arby", "\"I collect souls, you know.\"")
+    c.me("\"And my Stand collects everything else.\"")
+
+
+def cb_alessi(c, V):
+    c.me("\"(If he turns me into a kid...\\| will Cream shrink",
+         "too?)\"")
+    c.narr("Cream peered out of the void, uneasy.")
+
+
+MORE_SPECIAL = {87: cb_tower, 89: cb_polnareff, 96: cb_dark_blue_moon, 132: cb_wheel,
+                135: cb_lovers, 136: cb_sun, 138: cb_death13, 162: cb_hol_horse,
+                112: cb_rubber_soul, 33: cb_geb, 143: cb_pet_shop, 155: cb_darby, 59: cb_darby,
+                142: cb_alessi}
+
+
+# ---- story moments (only for the Cream user) -------------------------------------
+
+def ca_abdul_flame(c, V):
+    c.say("Abdul", "\"...Strange. The flames won't go anywhere near",
+          "you, \\n[0].\"")
+    c.say("Abdul", "\"It's as if your Stand leaves a hole in Magician's",
+          "Red's sight.\"")
+    c.me("\"(Then if something else like Cream shows up...\\|",
+         "the flames won't see it either.)\"")
+
+
+def ca_recognize(c, V):
+    c.me("\"That's...\\| Cream.\"")
+    c.me("\"(The same nothing as mine.\\| The exact same",
+         "hunger.)\"")
+    c.me("\"ABDUL!\\| It's a void!\\| Your flames can't see it!\"")
+
+
+def ca_vow(c, V):
+    c.me("\"(Abdul...\\| Cream did that.\\| Not mine... but it",
+         "was still Cream.)\"")
+    c.me("\"(Then I'll pay him back with the same nothing he",
+         "used.)\"")
+    void_add(c, V, -5)
+
+
+def ca_two_creams(c, V):
+    c.me("\"(He doesn't know.\\| He doesn't know there are two",
+         "of them in this mansion.)\"")
+
+
+def ca_hold_back(c, V):
+    c.me("\"(Cream wants to jump out.\\| ...Not yet. If we",
+         "move now, he'll hear us.)\"")
+
+
+def ca_dio_stairs(c, V):
+    c.say("DIO", "\"And you...\\| vessel of the void.\\| Cream was never",
+          "meant to stand beside these fools.\"")
+    c.if_var(V["void"], 1, 60, has_else=True)
+    c.narr("Cream leaned toward DIO, like a moth toward a", "flame.")
+    c.me("\"(...Part of me wants to walk down those stairs.)\"")
+    c.else_()
+    c.me("\"(Cream doesn't belong to anyone.\\| Least of all",
+         "you.)\"")
+    c.end_if()
+
+
+def ca_dio_room(c, V):
+    c.say("DIO", "\"Vanilla Ice wielded that very Stand in my name.",
+          "It would only be natural for you to do the same.\"")
+    c.if_var(V["void"], 1, 60, has_else=True)
+    c.me("\"(For a moment, Cream bowed its head to him.)\"")
+    c.me("\"(...I pulled it back.)\"")
+    c.else_()
+    c.me("\"(Cream doesn't kneel.\\| Neither do I.)\"")
+    c.end_if()
+
+
+def ca_betrayal(c, V):
+    c.me("\"(Cream has never been this quiet.\\| It's...",
+         "content here.)\"")
+    c.me("\"(That scares me more than DIO does.)\"")
+
+
+def ca_stir(c, V):
+    c.narr("Somewhere in the mansion, a Stand twitched in the",
+           "dark... as if it had heard its own name.")
+
+
+def ca_polnareff_explain(c, V):
+    c.me("\"Mine doesn't have a power to explain.\\| It just",
+         "erases.\"")
+
+
+def ca_why_come(c, V):
+    c.me("\"(...Because if I stay home, Cream will eat",
+         "something it shouldn't.\\| Better it eats DIO's men.)\"")
+
+
+MAP_ANCHORS = [
+    (266, "These flames can detect life.", ca_abdul_flame),
+    (267, "Neither my flame nor Iggy's nose could", ca_recognize),
+    (268, "Killing Abdul has only made my Chariot faster", ca_vow),
+    (269, "You're all powerless before me, Vanilla Ice", ca_two_creams),
+    (270, "Iggy's losing blood", ca_hold_back),
+    (273, "If you wish to join me, step down", ca_dio_stairs),
+    (299, "Won't you serve under me, DIO?", ca_dio_room),
+    (342, "Come back to me", ca_betrayal),
+    (264, "Come in... Vanilla Ice.", ca_stir),
+    (23, "It wouldn't be very knightly of me", ca_polnareff_explain),
+    (25, "Why do you want to come with us?", ca_why_come),
+]
+
+
+# ---- quiet nights (when no Void scene is due) -------------------------------------
+
+def q_key(c, V):
+    c.narr("Cream ate the hotel room key.\\| Again.")
+    c.say("Joseph", "\"That's coming out of your allowance, kid!\"")
+
+
+def q_pillow(c, V):
+    c.narr("You fed Cream a pillow so it would let you sleep.")
+    c.me("\"(...We're out of pillows.)\"")
+
+
+def q_cherries(c, V):
+    c.say("Kakyoin", "\"...Where did my cherries go?\"")
+    c.me("\"......\"")
+    c.say("Kakyoin", "\"......\"")
+    c.me("\"I'll buy you more.\"")
+
+
+def q_iggy(c, V):
+    c.narr("Iggy, of all creatures, fell asleep right next to",
+           "the void.")
+    c.me("\"(Maybe he likes Cream because it never asks him",
+         "for anything.)\"")
+
+
+def q_hair_gel(c, V):
+    c.say("Polnareff", "\"Your Stand ate my hair gel!\\| Do you have ANY",
+          "idea how hard that is to find in this country?!\"")
+
+
+def q_staring(c, V):
+    c.say("Jotaro", "\"...Your Stand is staring at me.\"")
+    c.me("\"Its eyes don't work like that.\"")
+    c.say("Jotaro", "\"It's still staring.\"")
+
+
+QUIET = [(q_key, "joseph"), (q_pillow, None), (q_cherries, "kakyoin"), (q_iggy, "iggy"),
+         (q_hair_gel, "polnareff"), (q_staring, "jotaro")]
+
+
+def quiet_night(c, V):
+    for i, (scene, who) in enumerate(QUIET):
+        c.if_var(V["quiet"], 0, i)
+        if who:
+            c._if([5, ACT[who], 0, 0, 0], True)
+            scene(c, V)
+            c.else_()
+            q_pillow(c, V)
+            c.end_if()
+        else:
+            scene(c, V)
+        c.end_if()
+    c.var(V["quiet"], 1, 0, 1)
+    c.var(V["quiet"], 5, 0, len(QUIET))
+
+
+# ---- more chats -----------------------------------------------------------------------
+
+TALK_MORE = {
+    "jotaro": [lambda c: (c.say("Jotaro", "\"How strong is it, really?\""),
+                          c.me("\"Strong enough that I never let it touch",
+                               "anything I care about.\""),
+                          c.say("Jotaro", "\"...Good answer.\""))],
+    "kakyoin": [lambda c: (c.say("Kakyoin", "\"Hierophant and your Stand... I think they're",
+                                 "afraid of each other.\""),
+                           c.me("\"Cream isn't afraid of anything.\""),
+                           c.say("Kakyoin", "\"That's exactly what scares Hierophant.\""))],
+    "joseph": [lambda c: (c.say("Joseph", "\"In my day, Stands didn't EAT things!\""),
+                          c.me("\"In your day, there were no Stands.\""),
+                          c.say("Joseph", "\"...Touche.\""))],
+    "abdul": [lambda c: (c.say("Abdul", "\"Whatever happens, never let that void decide",
+                               "for you.\""),
+                         c.me("\"...I'll try.\""))],
+    "polnareff": [lambda c: (c.say("Polnareff", "\"Can it eat my laundry? Asking for a friend.\""),
+                             c.me("\"It can.\\| It won't give it back, though.\""))],
+    "iggy": [lambda c: (c.narr("Iggy dropped a coffee gum wrapper into the void.",
+                               "...Then looked at you, expectantly."),
+                        c.me("\"It's not a trash can.\""))],
+}
+
+
 def ce_night(V):
     c = Story()
     c.comment("Cream: the Void grows every night; one scene when its time comes")
@@ -395,8 +751,10 @@ def ce_night(V):
         c.end_if()
         c.end_if()
     c.if_var(V["done"], 0, 0)
-    c.if_var(V["void"], 1, 70)
+    c.if_var(V["void"], 1, 70, has_else=True)
     whisper(c, V)
+    c.else_()
+    quiet_night(c, V)
     c.end_if()
     c.end_if()
     c.end_if()
@@ -436,6 +794,17 @@ def b_dio(c, V):
     c.end_if()
     c.end_if()
     c.say("DIO", "\"Then be erased by your own kind!\"")
+
+
+def frenzy(c, V):
+    """High Void: Cream sometimes lunges out on its own (Berserk)."""
+    c.if_var(V["void"], 1, 70)
+    c.rand(V["roll"], 0, 3)
+    c.if_var(V["roll"], 0, 0)
+    c.narr("Cream lunged out of the void on its own!")
+    c.add(10480, [1, CREAM, 0, ST_BERSERK])
+    c.end_if()
+    c.end_if()
 
 
 def ce_future(V):
@@ -508,7 +877,11 @@ def story(fn, *a):
 
 def patch_db(db, stats):
     skill_map = add_skills(db)
-    add_actor(db, skill_map)
+    void_state = add_void_state(db)
+    into_void = add_into_void(db, void_state)
+    add_actor(db, skill_map, into_void)
+    stats["void state"] = void_state
+    stats["into the void"] = into_void
     mapper = Mapper(skill_map)
     stats["skills"] = len(skill_map)
 
@@ -517,7 +890,8 @@ def patch_db(db, stats):
         vid = len(vars_el) + 1
         ET.SubElement(ET.SubElement(vars_el, "Variable", id=f"{vid:04d}"), "name").text = name
         return vid
-    V = {k: var(f"Cream {k}") for k in ("void", "stage", "done", "whisper", "roll", "battle")}
+    V = {k: var(f"Cream {k}") for k in ("void", "stage", "done", "whisper", "roll", "roll2", "battle", "quiet")}
+    mapper.V = V
 
     # clone Red Garland blocks first (so the new events below are not cloned)
     for lst in db.iter("event_commands"):
@@ -545,12 +919,20 @@ def patch_db(db, stats):
 
     for ce_id, who in CE_TALK.items():
         orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
-        c = Story(); TALKS[who](c)
+        options = [TALKS[who]] + TALK_MORE.get(who, [])
+        c = Story()
+        c.rand(V["roll2"], 0, len(options) - 1)
+        for k, fn in enumerate(options):
+            c.if_var(V["roll2"], 0, k)
+            fn(c)
+            c.end_if()
         set_commands(by_id[ce_id], wrap_gate(orig, c.list, V["roll"]))
 
     # every battle feeds the Void a little; Vanilla Ice and DIO react
     special = {144: (b_vanilla, m_vanilla), 212: (b_vanilla, m_vanilla), 49: (b_vanilla, None),
                54: (b_vanilla, None), 145: (b_dio, None), 147: (b_dio, None), 150: (b_dio, None)}
+    for tid, fn in MORE_SPECIAL.items():
+        special.setdefault(tid, (fn, None))
     for tr in db.find("troops"):
         if not tr.findtext("name"):
             continue
@@ -560,6 +942,7 @@ def patch_db(db, stats):
         c.var(V["battle"], 0, 0, 0)
         gate(c)
         void_add(c, V, 1)
+        frenzy(c, V)
         if tid in special:
             special[tid][0](c, V)
         c.end_if()
@@ -703,8 +1086,9 @@ def clone_pages(root, mapper):
     return n
 
 
-def patch_map(root, mapper, stats):
+def patch_map(root, mapper, stats, map_id=None):
     changed = False
+    anchors = [(a, story(fn, mapper.V)) for m, a, fn in MAP_ANCHORS if m == map_id]
     k = clone_pages(root, mapper)
     if k:
         stats["pages"] = stats.get("pages", 0) + k
@@ -717,6 +1101,10 @@ def patch_map(root, mapper, stats):
         new, dflt = add_default_branch(new)
         stats["default sprites"] = stats.get("default sprites", 0) + dflt
         d += dflt
+        for anchor, scene in anchors:
+            new, k = insert_after_message(new, anchor, scene, cond=[1, GATE[0], 0, GATE[1], 0, 0])
+            stats["story moments"] = stats.get("story moments", 0) + k
+            m += k
         if n:
             for anchor, fn in INSERTS:
                 c = Story(); fn(c)
@@ -754,7 +1142,7 @@ def main():
             conv(lmu)
             emu = os.path.join(tmp, os.path.basename(lmu)[:-4] + ".emu")
             tree = ET.parse(emu)
-            if patch_map(tree.getroot(), mapper, stats):
+            if patch_map(tree.getroot(), mapper, stats, int(os.path.basename(lmu)[3:7])):
                 tree.write(emu, encoding="utf-8", xml_declaration=True)
                 conv(emu)
                 shutil.copy(emu[:-4] + ".lmu", lmu)

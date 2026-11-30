@@ -90,15 +90,41 @@ só sem o painel.
   nas cutscenes do Stand (o despertar no quarto, Rubber Soul, Brain Stem/Lovers,
   Torre do Relógio, escada do DIO, finais...). 20 páginas de evento ligadas ao
   Stand e 5 eventos em que o Red Garland era o padrão também foram cobertos.
-- Golpes próprios (cópias dos do Red Garland com a animação "Cream"): Void
-  Bite, Devour, Cream I-III, Annihilate, Spit Out, Void Charge, Event Horizon.
-- **O Vazio** (0–100): cresce a cada noite e a cada batalha, e muda com
-  escolhas. Ele libera 6 cenas noturnas (o Stand faminto, o aviso do Abdul, o
+- **Combate.** Neste jogo o alcance de um golpe é um atributo (Short, Middle,
+  Long) e cada inimigo resiste diferente a cada um; os socos aplicam
+  "Blowback". O Cream foi redesenhado em cima disso:
+
+  | Nível | Golpe | Efeito |
+  |---|---|---|
+  | 1 | Void Bite | Short; causa Bleeding |
+  | 3 | Cream | Short; **ignora defesa**; Weak |
+  | 6 | Devour | Short; **absorve o HP** causado |
+  | 8 | Cream II | Short; ignora defesa; Fear + Weak |
+  | 12 | **Into the Void** (novo) | esconde-se no vazio: estado "Void", recupera 15% HP/turno por 3 turnos |
+  | 15 | Cream III | Short; ignora defesa; Fear + Weak + Bleeding |
+  | 19 | Spit Out | **Middle**; arremessa o que o vazio engoliu |
+  | 20 | Annihilate | Short; ignora defesa; 150 de poder |
+  | 30 | Void Charge | **Long** (viaja pelo vazio); Fear |
+  | 50 | Event Horizon | o "Requiem": ignora defesa, dezenas de estados, **todos os inimigos** |
+
+  As técnicas extras do Badge of Honor (sorteio de golpes) também valem para
+  o Cream. Vazio ≥ 70: no início de algumas lutas o Cream ataca sozinho
+  (fúria/Berserk).
+- **O Vazio** (0–100): cresce a cada noite e a cada batalha e muda com
+  escolhas. Libera 6 cenas noturnas (o Stand faminto, o aviso do Abdul, o
   Kakyoin, o Jotaro e a porta do banheiro, o sonho com a voz dourada do DIO, o
-  Polnareff) e decide o epílogo.
-- O Vanilla Ice reage ao ver "o dom do DIO" em outra pessoa (e mais ainda se o
-  Abdul morreu); o DIO tenta recrutá-la se o Vazio estiver alto.
-- 1 em 3 conversas com os Cruzados é sobre o Cream.
+  Polnareff); nas outras noites há 6 cenas leves (a chave do quarto, as
+  cerejas do Kakyoin, o gel do Polnareff, o Iggy dormindo ao lado do vazio...).
+  Também decide o epílogo.
+- **Inimigos**: Vanilla Ice (reconhece o "dom do DIO", mais se o Abdul morreu),
+  DIO (tenta recrutá-la) e mais 13 chefes reagem ao Cream (Hol Horse, Rubber
+  Soul, D'Arby, Death 13, Geb, Pet Shop, The Sun, Lovers, Dark Blue Moon...).
+- **História** (11 momentos): as chamas do Abdul evitam o Cream; ela reconhece
+  o Cream do Vanilla Ice quando nem chama nem faro o detectam; o juramento do
+  Polnareff; os escombros ("ele não sabe que há dois"); o Iggy sangrando; a
+  escada e o quarto do DIO (mudam com o Vazio); o caminho de traição; a luta
+  no Tiger Balm Garden; "por que você quer vir com a gente?".
+- 1 em 3 conversas com os Cruzados é sobre o Cream (2 versões por personagem).
 
 ## Estrutura
 
@@ -182,8 +208,8 @@ arquivos novos/alterados: `RPG_RT.ldb`, os mapas alterados, `EasyRPG.ini`,
 imagens do painel e da NEET, CharSets). Para instalar, extraia o zip por cima da pasta do jogo (faça backup
 do `RPG_RT.ldb` original) e abra com o EasyRPG Player.
 
-O mod usa IDs novos, depois dos existentes: herói 82 (Cream), golpes 701 em
-diante, variáveis 3341–3351 (NEET), 3352–3357 (Cream) e 3358–3390 (painel),
+O mod usa IDs novos, depois dos existentes: herói 82 (Cream), golpes 701–714,
+estado 71 (Void), variáveis 3341–3351 (NEET), 3352–3359 (Cream) e 3360–3392 (painel),
 interruptor 1301, eventos comuns 202–205 (NEET Confession, Night, Valentine,
 Future), 206–207 (Cream Night, Future) e 208–209 (HUD Update/Cleanup), imagens 38–49, duas
 páginas no fim de cada grupo de inimigos. Eventos originais alterados:

@@ -1529,9 +1529,11 @@ def patch_db(db, stats):
     stats["common events"] = f"{ce_conf}-{neet_fut}"
 
 
-def insert_after_message(cmds, anchor, scene_cmds):
-    """After every message box whose text contains `anchor`, add the scene
-    (only for the NEET look). Returns (new list, count)."""
+def insert_after_message(cmds, anchor, scene_cmds, cond=None):
+    """After every message box whose text contains `anchor`, add the scene,
+    guarded by `cond` (12010 parameters; default: the NEET look).
+    Returns (new list, count)."""
+    cond = cond or [1, VAR_LOOK, 0, NEET, 0, 0]
     out, i, n = [], 0, 0
     while i < len(cmds):
         out.append(cmds[i])
@@ -1543,7 +1545,7 @@ def insert_after_message(cmds, anchor, scene_cmds):
                 j += 1
             if anchor in text:
                 ind = cmds[i][1]
-                out.append((12010, ind, "", [1, VAR_LOOK, 0, NEET, 0, 0]))
+                out.append((12010, ind, "", list(cond)))
                 out += shifted(scene_cmds, ind + 1)
                 out += [(10, ind + 1, "", []), (22011, ind, "", [])]
                 n += 1
