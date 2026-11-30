@@ -47,8 +47,25 @@ só sem o painel.
   - Epílogo próprio, que muda conforme a confissão (e se o Kakyoin sobreviveu).
   - Conversas com os Cruzados: 1 em 3 vira uma conversa especial da NEET.
   - Fome/sede: 1 em 3 rende uma fala extra dela.
-- Arte provisória derivada da garota "Short" do jogo (`tools/neet_assets.py`):
-  rosto com 6 expressões, 12 conjuntos de sprites, figura e foto.
+  - **Chefes** (22 grupos): fala no começo da luta contra Tower of Gray,
+    Polnareff, Dark Blue Moon, Wheel of Fortune, Ebony Devil, Rubber Soul,
+    J. Geil, Empress, Justice/Enya, Lovers/Steely Dan, The Sun, Death 13,
+    Mariah, Alessi, D'Arby (Atum), Pet Shop, Vanilla Ice, Hol Horse e DIO;
+    The Sun, Death 13 e D'Arby têm mais uma fala quando chegam a 50% de HP.
+  - **Cutscenes**: falas extras no avião, no plano do navio, nos 3 dias de
+    mar, nos camelos, na revelação do Egito, no ônibus para Varanasi, em
+    Calcutá (com o Kakyoin), no quarto (uniforme, "slacking") e com a
+    colegial gamer no Japão.
+  - **Eventos**: cerejas do Kakyoin, cigarro do Jotaro, comida do Tonio,
+    mal-estar e voltar ao uniforme.
+
+| Sprites de mapa | Luta contra The Sun |
+|---|---|
+| ![](docs/neet-sprites.png) | ![](docs/neet-sun.png) |
+- Arte derivada da garota "Short" do jogo (`tools/neet_assets.py`): rosto
+  com 6 expressões, figura e foto; sprites de mapa redesenhados quadro a
+  quadro (antena de cabelo, mechas soltas, moletom cinza com cordões, capuz
+  nas costas) nas 12 variantes de roupa.
   `tools/ai_to_sprite.py` converte ilustração de IA para o estilo do jogo.
 
 ## Estrutura
@@ -131,12 +148,14 @@ arquivos novos/alterados: `RPG_RT.ldb`, os mapas alterados, `EasyRPG.ini`,
 imagens do painel e da NEET, CharSets). Para instalar, extraia o zip por cima da pasta do jogo (faça backup
 do `RPG_RT.ldb` original) e abra com o EasyRPG Player.
 
-O mod usa IDs novos, depois dos existentes: variáveis 3341–3349 (NEET) e
-3350–3382 (painel), interruptor 1301, eventos comuns 202–205 (NEET Confession,
+O mod usa IDs novos, depois dos existentes: variáveis 3341–3350 (NEET) e
+3351–3383 (painel), interruptor 1301, eventos comuns 202–205 (NEET Confession,
 Night, Valentine, Future) e 206–207 (HUD Update/Cleanup), imagens 38–49, duas
 páginas no fim de cada grupo de inimigos. Eventos originais alterados:
 Hotel Stay (164), Pre-Decisive Battle (84), Valentine (19), Future (39),
-Talk with X (86–91), Got Hungry/Thirsty (59/60).
+Talk with X (86–91), Got Hungry/Thirsty (59/60), Cherry (106), Jotaro's
+cigarette (63), Tonio's Food (147), Feeling Sickly (131), Change into Uniform
+(43), mais páginas novas em 22 grupos de chefes e falas em 10 cutscenes.
 
 ## Sprites novos
 

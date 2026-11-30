@@ -186,13 +186,92 @@ def make_faces(game):
 
 # ---------------------------------------------------------------- sprites
 
+HAIR = (22, 18, 28)
+HOOD, HOOD_DARK = (176, 174, 186), (128, 126, 140)
+STRINGS = (226, 224, 232)
+# variants that get the hoodie hood on the back (everyday clothes)
+HOODIE = {("jojo9", 2), ("shujinko5", 5), ("shujinko4", 5), ("shujinko-hidame", 5),
+          ("syujinko-neardeath", 5), ("Ruber Soul Protag", 5), ("Ruber Soul Protag", 6)}
+# variants whose head is covered (no hair edits)
+COVERED = {("jojo-bani", 5)}
+
+
+def head_box(cell):
+    """Top row and x-extent of the head (first 6 opaque rows) in a 24x32 cell."""
+    px = cell.load()
+    rows = [y for y in range(32) if any(px[x, y] != KEY for x in range(24))]
+    if not rows:
+        return None
+    top = rows[0]
+    xs = [x for y in range(top, min(top + 6, 32)) for x in range(24) if px[x, y] != KEY]
+    return top, min(xs), max(xs)
+
+
+def neet_cell(cell, direction, hoodie, covered):
+    """One 24x32 frame: hoodie colours + messy hair (ahoge, tufts) + hood."""
+    px = cell.load()
+    hb = head_box(cell)
+    if not hb:
+        return cell
+    top, x0, x1 = hb
+    cx = (x0 + x1) // 2
+    for y in range(32):
+        for x in range(24):
+            c = px[x, y]
+            if c == KEY:
+                continue
+            h, s, v = hsv(c)
+            hd = h * 360
+            in_head = y < top + 7
+            if in_head and not covered and 20 <= hd <= 45 and s > 0.6 and v < 0.75:
+                px[x, y] = HAIR                                   # headband -> hair
+            elif not in_head and 40 <= hd <= 65 and s > 0.6:
+                px[x, y] = STRINGS                                # scarf -> hoodie strings
+            else:
+                px[x, y] = neetify_colour(c, headband=False)
+    if covered:
+        return cell
+
+    def put(x, y, col):
+        if 0 <= x < 24 and 0 <= y < 32:
+            px[x, y] = col
+
+    # ahoge: a strand sticking out of the top of the head
+    lean = 1 if direction != 3 else -1
+    for dx, dy in ((0, -1), (lean, -2), (lean, -3), (2 * lean, -3)):
+        put(cx + dx, top + dy, (8, 6, 10))
+    # messy tufts on the sides of the head
+    for x, y in ((x0 - 1, top + 4), (x0 - 1, top + 6), (x1 + 1, top + 5)):
+        if px[min(max(x + (1 if x < cx else -1), 0), 23), y] != KEY:
+            put(x, y, (8, 6, 10))
+    # hood on the back (seen from behind and from the sides)
+    if hoodie and direction == 0:
+        for x in range(cx - 3, cx + 3):
+            put(x, top + 8, HOOD)
+        for x in range(cx - 2, cx + 2):
+            put(x, top + 9, HOOD_DARK)
+        put(cx - 4, top + 8, (8, 6, 10)); put(cx + 3, top + 8, (8, 6, 10))
+    elif hoodie and direction in (1, 3):
+        back = x0 if direction == 1 else x1                       # back of the head
+        step = 1 if direction == 1 else -1
+        for dy in (7, 8):
+            put(back + step, top + dy, HOOD)
+        put(back, top + 8, (8, 6, 10))
+    return cell
+
+
 def make_sprites(game):
     sheets = {}
     for (src, s_slot), (dst, d_slot) in SPRITES.items():
         im, key = open_keyed(os.path.join(game, "CharSet", src + ".png"))
+        im = normalise_key(im, key)
         bx, by = (s_slot % 4) * 72, (s_slot // 4) * 128
-        # map sprites: no headband rule (it would also hit brown hoods, hair, etc.)
-        block = normalise_key(neetify(im.crop((bx, by, bx + 72, by + 128)), key, headband=False), key)
+        block = im.crop((bx, by, bx + 72, by + 128))
+        for d in range(4):
+            for f in range(3):
+                box = (f * 24, d * 32, f * 24 + 24, d * 32 + 32)
+                cell = neet_cell(block.crop(box), d, (src, s_slot) in HOODIE, (src, s_slot) in COVERED)
+                block.paste(cell, box[:2])
         sheet = sheets.setdefault(dst, Image.new("RGB", (288, 256), KEY))
         sheet.paste(block, ((d_slot % 4) * 72, (d_slot // 4) * 128))
     for name, sheet in sheets.items():

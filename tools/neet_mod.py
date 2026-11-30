@@ -31,7 +31,7 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 
-from battle_hud import Cmds, add_common_event
+from battle_hud import Cmds, add_common_event, troop_page as _turn_page
 
 NEET = 5                       # value of "Player Graphic" for the NEET girl
 SRC_LOOK = 3                   # the "Short" look her graphics are based on
@@ -435,6 +435,281 @@ def quip_thirsty(c):
          "arm's reach. I took them for granted.)\"")
 
 
+# ---- enemies: lines when the battle starts (and once at half HP) ----------
+
+def b_tower(c):
+    c.say("Tower of Gray", "\"Kehehehe! I'll rip out every tongue on this",
+          "plane!\"")
+    c.me("\"(First plane ride. First Stand battle. First",
+         "time a stranger yelled at me in two years.)\"")
+    c.me("\"(...That's a lot of firsts for one day.)\"")
+
+
+def b_polnareff(c):
+    c.say("Polnareff", "\"Mademoiselle, step aside. I do not fight",
+          "women.\"")
+    c.me("\"Great.\\| Can I go back to the hotel, then?\"")
+    c.say("Polnareff", "\"......Non. On second thought, en garde!\"")
+
+
+def b_dark_blue_moon(c):
+    c.me("\"(We're fighting... in the ocean.\\| I can't swim.)\"")
+    c.me("\"(The deepest water I've been in is a bowl of",
+         "instant ramen.)\"")
+
+
+def b_wheel(c):
+    c.narr("VROOOOOOM!!")
+    c.me("\"I don't have a driver's license.\\| I don't even",
+         "have a library card.\\| How do I fight a CAR?\"")
+
+
+def b_ebony_devil(c):
+    c.say("Devo", "\"I hide under beds...\\| and wait for my chance...\"")
+    c.me("\"......Honestly?\\| Relatable.\"")
+
+
+def b_rubber_soul(c):
+    c.say("Rubber Soul", "\"Hehehe... I can become anyone I want!\"")
+    c.me("\"Then why pick a face like that?\\| I wouldn't",
+         "even pick MY face.\"")
+
+
+def b_j_geil(c):
+    c.say("J. Geil", "\"Hehehe... Hanged Man lives in the mirrors!\"")
+    c.me("\"Mirrors?!\\| I've been avoiding those for two",
+         "years!\"")
+
+
+def b_empress(c):
+    c.say("Empress", "\"Kyahahaha! Let's be friends, okay?\"")
+    c.me("\"(A face growing out of my arm wants to be my",
+         "friend. First offer I've had in years.)\"")
+    c.me("\"(...No. I refuse to be this desperate.)\"")
+
+
+def b_justice(c):
+    c.say("Enya", "\"Hehehe... What a gloomy little girl.\\| Nobody",
+          "would even miss you!\"")
+    c.me("\"My mom would.\\| ...Probably.\\| She'd notice when",
+         "the snacks stop disappearing.\"")
+
+
+def b_lovers(c):
+    c.say("Steely Dan", "\"Hit me and your friend feels the pain!",
+          "Looks like you'll be my servant now!\"")
+    c.me("\"Sorry. I already serve a higher power.\\| My",
+         "sleep schedule.\"")
+
+
+def b_sun(c):
+    c.me("\"THE SUN.\\| My ancient enemy.\"")
+    c.me("\"Two years behind blackout curtains... I'm not",
+         "losing to you now!\"")
+
+
+def m_sun(c):
+    c.me("\"(Hot...\\| so hot...\\| Think of air conditioning...",
+         "curtains... a dark room...)\"")
+    c.me("\"(...Stay strong.\\| Then go home and lie on the",
+         "floor for a week.)\"")
+
+
+def b_death13(c):
+    c.say("Death 13", "\"Lalalalala~!\\| Welcome to my dream world!\"")
+    c.me("\"You attack people in their sleep?\\| I sleep",
+         "fourteen hours a day.\\| Dreams are MY turf.\"")
+
+
+def m_death13(c):
+    c.say("Death 13", "\"Wh-why isn't she scared?!\"")
+    c.me("\"I've had nightmares about job interviews.\\|",
+         "You're nothing.\"")
+
+
+def b_mariah(c):
+    c.say("Mariah", "\"Everything will be pulled right to you!\"")
+    c.me("\"The only thing I'm attracted to is my futon.\"")
+
+
+def b_alessi(c):
+    c.say("Alessi", "\"Ehehehe! I'll turn you into a crying little",
+          "brat!\"")
+    c.me("\"Joke's on you.\\| Mentally, I never grew up",
+         "anyway.\"")
+
+
+def b_atum(c):
+    c.say("D'Arby", "\"Let's play a game.\\| If you lose, I take your",
+          "soul.\"")
+    c.me("\"A game?\\| ...What kind?\"")
+    c.say("D'Arby", "\"A video game, of course.\"")
+    c.me("\"......\"")
+    c.me("\"Oh.\\| Oh, you've made a terrible mistake.\"")
+    c.me("\"Two years.\\| Twelve hours a day.\\| Prepare yourself.\"")
+
+
+def m_atum(c):
+    c.say("D'Arby", "\"Impossible...!\\| Her soul isn't wavering at",
+          "all!\"")
+    c.me("\"That's because games are all I've got.\\| I can't",
+         "lose the one thing I'm good at.\"")
+
+
+def b_pet_shop(c):
+    c.me("\"(A bird.\\| The only birds I know are from games.",
+         "This one shoots ice.)\"")
+    c.me("\"(...Why is everything in Egypt trying to kill",
+         "me?)\"")
+
+
+def b_vanilla_ice(c):
+    c.say("Vanilla Ice", "\"Kneel before a servant of Lord DIO.\"")
+    c.me("\"(Okay. Terrifying.\\| Breathe.\\| You've survived",
+         "worse... like ordering food over the phone.)\"")
+
+
+def b_hol_horse(c):
+    c.say("Hol Horse", "\"Heh. I never shoot a lady...\\| but I'll make",
+          "an exception.\"")
+    c.me("\"That's fine.\\| People usually just ignore me.",
+         "This is an upgrade.\"")
+
+
+def b_dio(c):
+    c.say("DIO", "\"Hm? A wretched little worm crawled out of its",
+          "hole?\"")
+    c.me("\"...I did crawl out of my hole.\\| It took me two",
+         "years.\"")
+    c.me("\"So I'm not crawling back in just because YOU",
+         "said so!\"")
+
+
+def b_dio_last(c):
+    c.say("DIO", "\"WRYYYYY!\\| Insects! All of you, insects!\"")
+    c.me("\"(Two years ago, I couldn't open my own door.)\"")
+    c.me("\"(Now I'm fighting a vampire.)\\|",
+         "Let's finish this!\"")
+
+
+# troop id -> (battle start scene, (enemy index, mid-fight scene) or None)
+BOSSES = {
+    87: (b_tower, None), 89: (b_polnareff, None), 96: (b_dark_blue_moon, None),
+    132: (b_wheel, None), 110: (b_ebony_devil, None), 112: (b_rubber_soul, None),
+    117: (b_j_geil, None), 131: (b_empress, None), 134: (b_justice, None),
+    135: (b_lovers, None), 136: (b_sun, (0, m_sun)), 138: (b_death13, (1, m_death13)),
+    141: (b_mariah, None), 142: (b_alessi, None), 155: (b_atum, (0, m_atum)),
+    59: (b_atum, (0, m_atum)), 143: (b_pet_shop, None), 144: (b_vanilla_ice, None),
+    212: (b_vanilla_ice, None), 162: (b_hol_horse, None), 145: (b_dio, None),
+    150: (b_dio_last, None),
+}
+
+
+# ---- cutscenes: extra lines after a given message ---------------------------
+
+def a_plane(c):
+    c.me("\"(My first time on a plane.\\| My ears hurt.\\|",
+         "Everyone is breathing my air.)\"")
+    c.me("\"(...Is it normal to want to hide in the",
+         "bathroom for the whole flight?)\"")
+
+
+def a_ship_plan(c):
+    c.me("\"A ship...?\\| Like, with other people?\\| For",
+         "DAYS?\"")
+    c.say("Joseph", "\"Is that a problem?\"")
+    c.me("\"...No.\\| I'll just stay in my cabin.\\| Forever.\"")
+
+
+def a_sea(c):
+    c.me("\"(Three days at sea. No TV. No internet.)\"")
+    c.me("\"(...I packed my handheld and fourteen spare",
+         "batteries.\\| I'm ready.)\"", face=F_SMUG)
+
+
+def a_camels(c):
+    c.me("\"I can't even ride a bike.\"")
+    c.say("Joseph", "\"Then today's a good day to learn!\"")
+    c.me("\"(Why is every day a good day to learn with",
+         "this man?)\"")
+
+
+def a_egypt(c):
+    c.me("\"(Egypt.\\| Sand. Sun. Crowds.\\| It's literally the",
+         "opposite of my room.)\"")
+
+
+def a_video_games(c):
+    c.me("\"...It's not a hobby.\\| It's a lifestyle.\"")
+
+
+def a_uniform(c):
+    c.me("\"(I haven't worn this in a year.\\| It still",
+         "smells like the closet.)\"")
+    c.me("\"(...I'll stick with the hoodie.)\"")
+
+
+def a_slacking(c):
+    c.me("\"(...Says the girl who slacked off for two",
+         "straight years.)\"")
+
+
+def a_bus(c):
+    c.me("\"(A whole day on a crowded bus.\\| Strangers'",
+         "elbows. Strangers' chickens.\\| I want to go home.)\"")
+
+
+def a_languages(c):
+    c.me("\"...I can barely manage one.\"")
+    c.say("Kakyoin", "\"Heh. You're doing better than you think.\"")
+
+
+# (map id, text that the message contains, scene)
+ANCHORS = [
+    (20, "INSIDE THE PLANE", a_plane),
+    (32, "If I can charter out", a_ship_plan),
+    (40, "3 days by sea from Hong Kong", a_sea),
+    (141, "We'll use camels!", a_camels),
+    (25, "He's in Egypt!!", a_egypt),
+    (3, "You really like video games", a_video_games),
+    (2, "Your school uniform is hanging here", a_uniform),
+    (2, "I'll never make it to Egypt if I start slacking", a_slacking),
+    (31, "bus bound for Varanasi", a_bus),
+    (81, "India has 22 official languages", a_languages),
+]
+
+
+# ---- other common events: extra line (ce id, scene, 1 in N chance) ---------
+
+def e_cherry(c):
+    c.me("\"(Note to self: never get between Kakyoin and a",
+         "cherry.)\"")
+
+
+def e_cigarette(c):
+    c.me("\"I-isn't smoking bad for you?\"")
+    c.say("Jotaro", "\"...Yare yare daze.\"")
+
+
+def e_tonio(c):
+    c.me("\"(Real food. Not from a convenience store. Not",
+         "from a cup.)\"")
+    c.me("\"(...I think I'm crying.)\"", face=F_TEARY)
+
+
+def e_sickly(c):
+    c.me("\"(I think my body is rejecting all this fresh",
+         "air.)\"")
+
+
+def e_uniform(c):
+    c.me("\"(I miss the hoodie already.)\"")
+
+
+EXTRA_CES = [(106, e_cherry, 2), (63, e_cigarette, 2), (147, e_tonio, 2),
+             (131, e_sickly, 1), (43, e_uniform, 2)]
+
+
 # =============================================================== common events
 
 class Ids:
@@ -465,6 +740,21 @@ def ce_confession(V):
     c.var(V["confessed"], 0, 0, 3)
     c.end_if()
     return c.list
+
+
+def troop_page(page_id, cmds, turn=None, enemy_hp=None):
+    """Troop page on a turn condition (turn_b + turn_a * X) or an enemy HP range."""
+    pg = _turn_page(page_id, *(turn or (0, 0)), cmds)
+    if enemy_hp:
+        cond = pg.find("condition")[0]
+        flags = cond.find("flags")[0]
+        flags.find("turn").text = "F"
+        flags.find("enemy_hp").text = "T"
+        idx, lo, hi = enemy_hp
+        cond.find("enemy_id").text = str(idx)
+        cond.find("enemy_hp_min").text = str(lo)
+        cond.find("enemy_hp_max").text = str(hi)
+    return pg
 
 
 def pick_target(c, V):
@@ -834,10 +1124,11 @@ def wrap_for_neet(cmds, new_cmds, roll_var=None):
         shifted(cmds, 1) + [(10, 1, "", []), (22011, 0, "", [])]
 
 
-def append_neet(cmds, new_cmds, roll_var):
+def append_neet(cmds, new_cmds, roll_var, chance=3):
+    """After the event: if NEET, 1 in `chance` runs the extra commands."""
     c = Story()
     c.if_var(VAR_LOOK, 0, NEET)
-    c.rand(roll_var, 0, 2)
+    c.rand(roll_var, 0, chance - 1)
     c.if_var(roll_var, 0, 0)
     base = c.indent
     c.list += shifted(new_cmds, base)
@@ -857,7 +1148,7 @@ def story_cmds(fn):
 def patch_db(db, stats):
     ids = Ids(db)
     V = {k: ids.var(f"NEET {k}") for k in
-         ("nights", "done", "tmp", "target", "confessed", "banter", "roll",
+         ("nights", "done", "tmp", "target", "confessed", "banter", "roll", "battle",
           "jotaro_stage", "kakyoin_stage")}
     ces = db.find("commonevents")
     by_id = {int(c.get("id")): c for c in ces}
@@ -903,6 +1194,32 @@ def patch_db(db, stats):
         orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
         set_commands(by_id[ce_id], append_neet(orig, story_cmds(quip), V["roll"]))
 
+    for ce_id, scene, chance in EXTRA_CES:
+        orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
+        set_commands(by_id[ce_id], append_neet(orig, story_cmds(scene), V["roll"], chance))
+
+    # bosses: a page at battle start, and one once below half HP
+    troops = {int(t.get("id")): t for t in db.find("troops")}
+    for tid, (start, mid) in BOSSES.items():
+        pages = troops[tid].find("pages")
+        c = Story()
+        c.var(V["battle"], 0, 0, 0)
+        c.if_var(VAR_LOOK, 0, NEET)
+        start(c)
+        c.end_if()
+        pages.append(troop_page(len(pages) + 1, c.list, turn=(0, 0)))
+        if mid:
+            idx, scene = mid
+            c = Story()
+            c.if_var(VAR_LOOK, 0, NEET)
+            c.if_var(V["battle"], 0, 0)
+            c.var(V["battle"], 0, 0, 1)
+            scene(c)
+            c.end_if()
+            c.end_if()
+            pages.append(troop_page(len(pages) + 1, c.list, enemy_hp=(idx, 1, 50)))
+        stats["bosses"] = stats.get("bosses", 0) + 1
+
     # look blocks inside the database (common events, troops)
     for lst in db.iter("event_commands"):
         parent_cmds = [cmd_tuple(e) for e in lst]
@@ -917,13 +1234,43 @@ def patch_db(db, stats):
     stats["common events"] = f"{ce_conf}-{neet_fut}"
 
 
-def patch_map(root, stats):
+def insert_after_message(cmds, anchor, scene_cmds):
+    """After every message box whose text contains `anchor`, add the scene
+    (only for the NEET look). Returns (new list, count)."""
+    out, i, n = [], 0, 0
+    while i < len(cmds):
+        out.append(cmds[i])
+        if cmds[i][0] == 10110:
+            j, text = i + 1, cmds[i][2]
+            while j < len(cmds) and cmds[j][0] == 20110:
+                text += " " + cmds[j][2]
+                out.append(cmds[j])
+                j += 1
+            if anchor in text:
+                ind = cmds[i][1]
+                out.append((12010, ind, "", [1, VAR_LOOK, 0, NEET, 0, 0]))
+                out += shifted(scene_cmds, ind + 1)
+                out += [(10, ind + 1, "", []), (22011, ind, "", [])]
+                n += 1
+            i = j
+            continue
+        i += 1
+    return out, n
+
+
+def patch_map(root, stats, map_id=None):
     changed = False
+    anchors = [(a, story_cmds(fn)) for m, a, fn in ANCHORS if m == map_id]
     for lst in root.iter("event_commands"):
         cmds = [cmd_tuple(e) for e in lst]
         new, n1 = clone_look_blocks(cmds)
         new, n2 = patch_selection(new)
-        if n1 or n2:
+        n3 = 0
+        for anchor, scene in anchors:
+            new, k = insert_after_message(new, anchor, scene)
+            n3 += k
+        stats["cutscene lines"] = stats.get("cutscene lines", 0) + n3
+        if n1 or n2 or n3:
             for e in list(lst):
                 lst.remove(e)
             for t in new:
@@ -956,7 +1303,7 @@ def main():
             conv(lmu)
             emu = os.path.join(tmp, os.path.basename(lmu)[:-4] + ".emu")
             tree = ET.parse(emu)
-            if patch_map(tree.getroot(), stats):
+            if patch_map(tree.getroot(), stats, int(os.path.basename(lmu)[3:7])):
                 tree.write(emu, encoding="utf-8", xml_declaration=True)
                 conv(emu)
                 shutil.copy(emu[:-4] + ".lmu", lmu)
