@@ -30,6 +30,7 @@ import xml.etree.ElementTree as ET
 from neet_mod import (Story, cmd_tuple, make_cmd, shifted, VAR_LOOK, NEET,
                       F_BLUSH, F_TEARY, F_PANIC, F_CREEPY, F_PERV, F_DROOL, F_SHADED)
 from cream_mod import void_add, GATE
+from neet_mod import VAR_DAY
 
 CREAM_COND = [1, GATE[0], 0, GATE[1], 0, 0]
 NEET_COND = [1, VAR_LOOK, 0, NEET, 0, 0]
@@ -656,6 +657,163 @@ HOOKS = [
     ("June 2nd", None, None, n_diary),
     ("May 25th", None, None, n_diary),
 ]
+# =============================================================== overworld NPCs
+# Townspeople react to Cream. Anchors starting with "=" match the speaker line
+# exactly ("=Man:" does not match "Woman:").
+
+def npc_man(c):
+    one_in(c, 4, lambda c: pick(c, [
+        lambda c: c.narr("He kept glancing at the empty air next to you,",
+                         "sweating, and didn't know why."),
+        lambda c: c.narr("His hat blew off in a wind nobody felt.",
+                         "It never landed."),
+        lambda c: c.me("\"(Cream is circling him.\\| ...Stop it.\\| He",
+                       "hasn't done anything.\\| Yet.)\""),
+        lambda c: c.narr("Cream leaned close to his neck.\\| He rubbed it,",
+                         "shivering."),
+    ]))
+
+
+def npc_woman(c):
+    one_in(c, 3, lambda c: pick(c, [
+        lambda c: c.narr("One of her earrings is gone.\\| Just one.",
+                         "Something next to you is chewing."),
+        lambda c: c.narr("She stepped back from you without knowing why.",
+                         "Animals do that too."),
+    ]))
+
+
+def npc_child(c):
+    one_in(c, 2, lambda c: (
+        c.say("Child", "\"Why is there a big skull behind you?\""),
+        c.me("\"...You can see it?\""),
+        c.narr("The child smiled and waved.\\| Cream didn't wave",
+               "back.\\| It opened its mouth."),
+        c.me("\"(NO.)\""),
+        void_add(c, V, -1)))
+
+
+def npc_rob(c):
+    """Merchants: once a day, Cream can empty the cash box."""
+    c.if_var(V["rob_day"], 0, VAR_DAY, is_var=True, has_else=True)
+    one_in(c, 3, lambda c: c.narr("Cream is staring at the cash box again."))
+    c.else_()
+    offer(c, "The cash box is right there.\\| So are his hands.",
+          "Let Cream eat it", "Just shop",
+          lambda c: (eat(c, "The cash box was gone.\\| So were the two",
+                         "fingers that were resting on it."),
+                     c.se("Item1"), c.add(10310, [0, 0, 150]), c.narr("Got 150G!"),
+                     c.var(V["rob_day"], 0, 1, VAR_DAY),
+                     c.me("\"(He hasn't noticed yet.\\| Walk.\\| Don't run.)\"")),
+          lambda c: c.var(V["rob_day"], 0, 1, VAR_DAY), 3, -1)
+    c.end_if()
+
+
+def npc_delinquent(c):
+    c.narr("The delinquent's switchblade was in his hand.",
+           "Then it wasn't.\\| Neither was the tip of his thumb.")
+    c.say("Delinquent", "\"Wh-What the hell?!\\| ...F-Forget it, I didn't",
+          "see you!\"")
+
+
+def npc_beggar(c):
+    c.me("\"(...Cream doesn't eat from people who have",
+         "nothing.\\| That's the one rule it has.)\"")
+    c.add(10310, [1, 0, 30])
+    c.narr("You left 30G in his cup.")
+    void_add(c, V, -2)
+
+
+def npc_suspicious(c):
+    c.narr("Cream ate the bag he was clutching.",
+           "It was full of stolen wallets.\\| Was.")
+    void_add(c, V, 1)
+
+
+def npc_police(c):
+    one_in(c, 2, lambda c: c.me("\"(Officer, my Stand ate a man's leg yesterday.",
+                                "\\| ...I didn't say that out loud. Good.)\""))
+
+
+def npc_taxi(c):
+    c.narr("The driver checked his mirror twice.")
+    c.say("Driver", "\"...Did somebody else get in?\"")
+
+
+def npc_nurse(c):
+    one_in(c, 2, lambda c: c.narr("The stethoscope found your heartbeat...",
+                                  "and right next to it, a silence that",
+                                  "shouldn't be there."))
+
+
+def npc_patient(c):
+    c.narr("Cream leaned over the sick man's bed, curious.",
+           "You pulled it back before it got any closer.")
+    void_add(c, V, -1)
+
+
+def npc_bartender(c):
+    one_in(c, 2, lambda c: c.narr("Cream drank the whiskey.\\| And the glass.",
+                                  "The bartender is still looking for it."))
+
+
+def npc_sunglasses(c):
+    c.me("\"Cream doesn't kill cats.\\| It deletes them.\"")
+    c.narr("He walked away very fast.")
+
+
+def npc_terrorist(c):
+    c.narr("His rifle was gone.\\| So was the hand on the",
+           "trigger.\\| He stared at the stump, not even",
+           "screaming yet.")
+    void_add(c, V, 2)
+
+
+def npc_concierge(c):
+    c.say("Concierge", "\"...And, um, please don't make holes in the walls",
+          "this time.\"")
+
+
+def npc_clerk(c):
+    one_in(c, 3, lambda c: c.narr("Cream ate a bag of chips off the shelf.",
+                                  "The clerk blamed the kid in line."))
+
+
+def npc_chef(c):
+    one_in(c, 2, lambda c: c.say("Chef", "\"Hey! Where did my cleaver go?!\\| I just",
+                                 "put it down!\""))
+
+
+def npc_student(c):
+    one_in(c, 3, lambda c: c.me("\"(They say a kid in Class 2 just vanished",
+                                "last month.\\| ...That wasn't me.\\| Probably.)\""))
+
+
+def npc_guard(c):
+    c.say("Guard", "\"The Foundation has a file on your Stand.\\|",
+          "...It's mostly blank pages.\\| Nobody who got close",
+          "enough came back with notes.\"")
+
+
+NPC_HOOKS = [
+    ("=Man:", npc_man), ("=Tourist:", npc_man), ("=Worker:", npc_man), ("=Young Man:", npc_man),
+    ("=Seaman:", npc_man), ("=Businessman:", npc_man), ("=Traveler:", npc_man),
+    ("=Woman:", npc_woman), ("=Girl:", npc_woman), ("=Young Woman:", npc_woman),
+    ("=Middle-Aged Woman:", npc_woman), ("=Young Lady:", npc_woman),
+    ("=Child:", npc_child), ("=Boy:", npc_child), ("=Young Girl:", npc_child),
+    ("=Merchant:", npc_rob), ("=Questionable Merchant:", npc_rob), ("=Shopkeep:", npc_rob),
+    ("=Souvenir Seller:", npc_rob), ("=Old Lady:", npc_rob), ("=Old Man:", npc_rob),
+    ("=Delinquent:", npc_delinquent), ("=Beggar:", npc_beggar),
+    ("=Suspicious Man:", npc_suspicious), ("=Policeman:", npc_police), ("=Taxi:", npc_taxi),
+    ("=Nurse:", npc_nurse), ("=Doctor:", npc_nurse), ("=Patient:", npc_patient),
+    ("=Bartender:", npc_bartender), ("=Man With Sunglasses:", npc_sunglasses),
+    ("=Terrorist:", npc_terrorist), ("=Concierge:", npc_concierge), ("=Clerk:", npc_clerk),
+    ("=Chef:", npc_chef), ("=Schoolboy:", npc_student), ("=Schoolgirl:", npc_student),
+    ("=Guard:", npc_guard),
+]
+HOOKS += [(a, None, fn, None) for a, fn in NPC_HOOKS]
+
+
 REWARD_SWITCHES = {"sw_change": "Cream ate the change machine",
                    "sw_jeep": "Cream ate the jeep"}
 
@@ -680,7 +838,8 @@ def hook_message(cmds, anchor, scenes):
             text += " " + cmds[j][2]
             j += 1
         box = cmds[i:j]
-        if anchor not in text:
+        hit = cmds[i][2].strip() == anchor[1:] if anchor.startswith("=") else anchor in text
+        if not hit:
             out += box
             i = j
             continue
@@ -714,8 +873,9 @@ def main():
         names = {v.findtext("name"): int(v.get("id")) for v in db.find("variables")}
         V["void"] = names["Cream void"]
         vars_el, sws = db.find("variables"), db.find("switches")
-        V["roll"] = len(vars_el) + 1
-        ET.SubElement(ET.SubElement(vars_el, "Variable", id=f"{V['roll']:04d}"), "name").text = "World roll"
+        for k, name in (("roll", "World roll"), ("rob_day", "World robbed on day")):
+            V[k] = len(vars_el) + 1
+            ET.SubElement(ET.SubElement(vars_el, "Variable", id=f"{V[k]:04d}"), "name").text = name
         for key, name in REWARD_SWITCHES.items():
             V[key] = len(sws) + 1
             ET.SubElement(ET.SubElement(sws, "Switch", id=f"{V[key]:04d}"), "name").text = name

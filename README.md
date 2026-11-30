@@ -128,22 +128,29 @@ só sem o painel.
   As animações (`tools/cream_battle.py`) usam a arte do próprio jogo: as manchas,
   anéis, tentáculos e a caveira roxa de `ankoku.png`, as letras "GAON" de
   `gaon.png` (o som do Cream no mangá), o impacto vermelho e a gota de sangue.
-- **Soluções do Cream contra chefes** (turno 1, se o usuário do Cream estiver
-  no grupo): o Cream oferece uma saída que funciona, mas é horrível. Aceitar
-  alimenta o Vazio; recusar diminui. São 28 chefes:
-  - Empress: apaga a Empress com um buraco no braço do Joseph.
-  - Vanilla Ice: come as paredes até a luz do sol entrar.
-  - Yellow Temperance: arranca o lodo junto com a sua pele.
-  - Justice: come os cadáveres-marionete.
-  - Hanged Man: apaga todo espelho do beco.
-  - Bastet: apaga o metal grudado em você e a carne em volta.
-  - Kakyoin com o broto de carne: tira o broto e uma colherada do crânio.
-  - Tower of Gray: abre um buraco na parede do avião.
-  - Hol Horse: engole as balas e o couro cabeludo dele.
-  - Anubis: morde a espada e a mão que a segura.
-  - Também: Alessi, D'Arby, Pet Shop, DIO, N'Doul e outros.
-  - Exceções: em Death 13 o Cream não existe no sonho; em Lovers o Kakyoin
-    impede que você morda o cérebro do Joseph.
+- **Situações de luta** (28, só com o usuário do Cream no grupo): a condição da
+  luta dispara o que o Cream faria ali, sem perguntar.
+  - Hol Horse, N'Doul, Pet Shop e The Sun ficam longe; a esfera do vazio vai
+    atrás a cada poucos turnos, apagando o caminho.
+  - Dark Blue Moon: com o HP baixo, o Cream bebe o mar em volta da sua cabeça
+    (recupera HP).
+  - N'Doul: o golpe de água "fecha no nada" porque você está dentro do vazio.
+  - J. Geil: o Cream come os espelhos e as poças.
+  - Justice e Yellow Temperance: come a névoa ou o lodo junto com a sua pele.
+  - Vanilla Ice: duelo de dois vazios cegos; quem espia primeiro morde. Com
+    ele a 40% de HP, o Cream come as paredes até a luz do sol entrar.
+  - DIO: o tempo para, mas dentro do vazio não há tempo; o Cream continua rolando.
+  - Death 13 e Lovers: o Cream não pode agir (sonho, cérebro).
+- **Finalizações** (20 vilões secundários): ao chegar a 20% de HP, o
+  inimigo não desmaia. O Cream parte, engole ou apaga o vilão (Vazio +3).
+  Alguns exemplos:
+  - J. Geil: sobram só as mãos.
+  - Rubber Soul: apagado da cintura para baixo.
+  - Hol Horse: o cavalo, depois o chapéu, depois o homem.
+  - Vanilla Ice: "só pode haver um".
+  - Também: Tower of Gray, Dark Blue Moon, Ebony Devil, Empress, Wheel of
+    Fortune, Justice, The Sun, Mariah, Alessi, Pet Shop, N'Doul, Anubis, High
+    Priestess, Cameo, Steely Dan e Forever.
 
   As técnicas extras do Badge of Honor (sorteio de golpes) também valem para
   o Cream. Vazio ≥ 70: no início de algumas lutas o Cream ataca sozinho
@@ -175,6 +182,14 @@ só sem o painel.
   Rubber Soul → mordida do Cream, "braços" → boca, Red Burst/Gleam/Gale → Void
   Burst/Gleam/Gale, o grito do Stand → silêncio) e o Steel explica, na cena
   inicial, que existe outro Cream servindo o DIO.
+
+- **Overworld**: além dos objetos examináveis, 38 tipos de NPC das cidades
+  reagem ao Cream: o chapéu que nunca cai, o brinco que some, a criança que vê
+  a caveira, o canivete do delinquente (com a ponta do polegar), o terrorista
+  sem a mão do gatilho, o taxista que sente alguém a mais no carro. Com os
+  comerciantes, uma vez por dia, dá para deixar o Cream comer a caixa
+  registradora (150G, e dois dedos). Exceções: mendigos (o Cream não come de
+  quem não tem nada) e doentes.
 
 ### Extras
 

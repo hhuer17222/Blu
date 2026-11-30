@@ -21,11 +21,12 @@ What this adds (run after cream_mod.py, it looks Cream's skills up by name):
         on bosses it only gnaws 15% of what they have left.
       Blood Offering (lv 25): Cream bites into its own user: -35% max HP,
         SP fully restored, Void +5.
-  * Boss tricks: on turn 1 of many boss fights, Cream "offers" a solution that
-    fits its power -- functional, and usually horrible (erasing the Empress
-    together with the flesh of Joseph's arm, eating the walls so the sunlight
-    reaches Vanilla Ice, swallowing the bullets and Hol Horse's scalp...).
-    Accepting feeds the Void; a few are exceptions (Death 13, Lovers).
+  * Situations: the fight's own conditions trigger what Cream would do there
+    (the sphere chases snipers out of reach, drinks the sea around a drowning
+    user, eats every mirror, two blind voids duel, time stop can't touch the
+    void...), every few turns or once when the user is badly hurt.
+  * Finishers: 20 secondary villains don't just faint. At 20% HP, Cream
+    ends them -- split, swallowed or erased.
 
 Usage: python3 tools/cream_battle.py GAME_DIR --lcf2xml path/to/lcf2xml
 """
@@ -340,417 +341,350 @@ A = {}     # animation key -> id
 V = {}     # Cream variables (void, tmp, tmp2, count)
 
 
-# =============================================================== boss tricks
-# Each: (troop ids, scene). The scene runs on turn 1 if the Cream user is in
-# the party. Lines must fit the battle message box (no faces): <= 50 chars.
+# =============================================================== bosses
+# Two kinds of battle events, both only when the Cream user is in the party:
+#   * situations: the fight's own conditions (a sniper out of reach, a foe in
+#     the water, in mirrors, in the fog, two blind voids...) trigger what
+#     Cream would actually do there -- every few turns, or once when the user
+#     is badly hurt.
+#   * finishers: secondary villains don't just faint. When one drops to 20%
+#     HP, Cream ends them: split, swallowed, erased. Void +3.
+# Lines must fit the battle message box (no faces): <= 50 chars.
 
-def offer_line(c, *lines):
-    c.narr(*lines)
-
-
-def t_tower(c):
-    offer_line(c, "Cream's jaws creaked open toward the cabin wall.",
-               "If it eats a hole in the plane, the wind will",
-               "suck the bug right out.\\| ...And the passengers?")
-
-    def yes(c):
-        c.anim("erase2", 0)
-        c.narr("GAON.\\| A perfect circle of sky opened in the wall.")
-        c.shake(8, 10)
-        c.hurt(0, 70); c.hurt(1, 70)
-        c.narr("Tower of Gray was dragged toward the hole...",
-               "So was a sleeping man's arm.\\| He woke up",
-               "screaming.\\| His arm didn't.")
-        c.say("Joseph", "\"KID, ARE YOU INSANE?!\"")
-        c.me("\"It worked, didn't it.\"")
-    c.choose("Eat the wall", "Don't", yes, lambda c: c.me("\"(...Not at 30,000 feet.)\""), 5, -2)
-
-
-def t_polnareff(c):
-    c.narr("Cream sank into the void. Its sphere rolled",
-           "silently toward Polnareff's sword arm.")
-
-    def yes(c):
-        c.anim("sphere", 0)
-        c.hurt(0, 40)
-        c.narr("GAON.\\| The rapier's tip was gone.\\| So was a",
-               "strip of Polnareff's sleeve.\\| And the skin under it.")
-        c.say("Polnareff", "\"M-Mon Dieu... what IS that thing?!\"")
-    c.choose("Take his arm", "Just scare him", yes,
-             lambda c: (c.anim("bite", 0), c.hurt(0, 15),
-                        c.narr("Cream snapped its jaws an inch from his nose.")), 3, -1)
+def page(page_id, cmds, turn=None, enemy_hp=None, actor_hp=None):
+    pg = troop_page(page_id, cmds, turn=turn or (0, 0))
+    cond = pg.find("condition")[0]
+    flags = cond.find("flags")[0]
+    if turn is None:
+        flags.find("turn").text = "F"
+    if enemy_hp:
+        flags.find("enemy_hp").text = "T"
+        cond.find("enemy_id").text, cond.find("enemy_hp_min").text, cond.find("enemy_hp_max").text = \
+            map(str, enemy_hp)
+    if actor_hp:
+        flags.find("actor_hp").text = "T"
+        cond.find("actor_id").text, cond.find("actor_hp_min").text, cond.find("actor_hp_max").text = \
+            map(str, actor_hp)
+    return pg
 
 
-def t_dark_blue_moon(c):
-    c.narr("Underwater, Cream opened its mouth.\\| The sea",
-           "started pouring into the dark space.")
-
-    def yes(c):
-        c.anim("swallow", 0)
-        c.hurt(0, 50)
-        c.narr("A sphere of NOTHING opened in the water.",
-               "Fish, scales, and half of Dark Blue Moon's arm",
-               "were pulled in with the current.")
-        c.me("\"(...Cream doesn't care what it drinks.)\"")
-    c.choose("Drink the sea", "Too risky", yes, lambda c: None, 3, -1)
-
-
-def t_ebony_devil(c):
-    c.narr("The doll is giggling.\\| Cream is staring at it",
-           "the way a dog stares at a bone.")
-
-    def yes(c):
-        c.anim("bite", 0)
-        c.hurt(0, 55); c.hurt(1, 55); c.hurt(2, 55)
-        c.narr("Cream ate the doll from the feet up.", "Slowly.\\| It let it keep screaming the whole time.")
-        c.me("\"(...Why did I let it go slow?)\"")
-    c.choose("Let it eat", "Not like that", yes, lambda c: None, 5, -2)
+def gated(fn, once=None):
+    c = B()
+    c.if_var(GATE[0], 0, GATE[1])
+    c.if_in_party(CREAM)
+    if once:
+        c.if_var(V[once], 0, 0)
+        c.var(V[once], 0, 0, 1)
+    fn(c)
+    if once:
+        c.end_if()
+    c.end_if()
+    c.end_if()
+    return c.list
 
 
-def t_rubber_soul(c):
-    c.narr("Yellow Temperance is stuck to your skin.\\| Cream",
-           "could erase it...\\| together with the skin.")
+# ---- situations ----------------------------------------------------------------
 
-    def yes(c):
-        c.anim("erase1", 0)
-        c.hurt(0, 45)
-        c.hurt_actor(CREAM, 25, V["tmp"])
-        c.flash(RED, 31, 6)
-        c.narr("GAON.\\| The slime came off.\\| A layer of you came off",
-               "with it.\\| You didn't scream.\\| You laughed.")
-        c.say("Rubber Soul", "\"Y-You're CRAZY!\"")
-    c.choose("Erase it, skin and all", "No", yes, lambda c: None, 6, -2)
+def s_far(who, idx, lines, anim="sphere", pct=12):
+    """The foe keeps its distance: the void sphere rolls after it."""
+    def fn(c):
+        c.narr(*lines)
+        c.anim(anim, idx)
+        c.hurt(idx, pct)
+    return fn
 
 
-def t_j_geil(c):
-    c.narr("Hanged Man lives in reflections.\\| Cream can't eat",
-           "a reflection...\\| but it can eat every mirror.")
-
-    def yes(c):
-        c.anim("dark", 2)
-        c.kill(2)
-        c.hurt(0, 30)
-        c.narr("Windows. Puddles. A beggar's glasses...\\| and",
-               "the bridge of his nose behind them.",
-               "Every surface that could reflect was GONE.")
-        c.me("\"(Nowhere left to hide.\\| ...Nowhere left at all.)\"")
-    c.choose("Erase every mirror", "There are people", yes, lambda c: None, 6, -2)
+def s_hol_horse(c):
+    c.narr("Hol Horse keeps shooting from behind the crowd,",
+           "way out of reach.")
+    c.narr("Cream swallowed itself and you.\\| The sphere rolled",
+           "after him in a straight line, through a stall, a",
+           "wall, and somebody's cart.")
+    c.anim("sphere", 0)
+    c.hurt(0, 12)
 
 
-def t_empress(c):
-    c.narr("The Empress is grown into Joseph's arm.",
-           "Cream's mouth opened right next to it.")
-
-    def yes(c):
-        c.anim("bite", 0)
-        c.hurt(0, 90)
-        c.hurt_actor(ACT_JOSEPH, 50, V["tmp"])
-        c.flash(RED, 31, 8)
-        c.narr("GAON.\\| The Empress was erased...\\| along with a",
-               "fist-sized hole of Joseph's forearm.")
-        c.say("Joseph", "\"AAAARGH! MY ARM! OH MY GOD!\"")
-        c.me("\"You still have most of it.\\| Stop complaining.\"")
-    c.choose("Bite it out", "Find another way", yes, lambda c: None, 7, -2)
+def s_geb_far(c):
+    c.narr("N'Doul is kilometers away, listening.\\| The void",
+           "makes no sound.\\| It follows the water claw home,",
+           "erasing a line in the sand.")
+    c.anim("sphere", 0)
+    c.hurt(0, 10)
 
 
-def t_wheel(c):
-    c.narr("The car is chasing you.\\| It's just metal...",
-           "and a man inside.")
-
-    def yes(c):
-        c.anim("sphere", 0)
-        c.hurt(0, 50)
-        c.narr("The void rolled straight through the hood.",
-               "The engine, the steering wheel, and two of the",
-               "driver's fingers were simply not there anymore.")
-    c.choose("Roll through it", "Dodge", yes, lambda c: None, 4, -1)
+def s_geb_hide(c):
+    c.narr("The water claw lunged for your throat...",
+           "and closed on nothing.\\| You were inside the void.",
+           "Water can't hurt what isn't there.")
+    c.add(10460, [1, CREAM, 0, 0, 120, 0])
 
 
-def t_justice(c):
-    c.narr("The fog is full of corpses on strings.\\| Cream",
-           "isn't picky about what it eats.")
-
-    def yes(c):
-        for i in (2, 3, 4):
-            c.anim("swallow", i)
-            c.kill(i)
-        c.hurt(1, 25)
-        c.narr("Cream swallowed the corpses one by one.",
-               "They didn't come back out.\\| Not even the bones.")
-        c.say("Enya", "\"Y-You monster...!\\| You'll pay for this!\"")
-        c.me("\"Says the old lady with the corpse puppets.\"")
-    c.choose("Eat the dead", "Leave the dead alone", yes, lambda c: None, 6, -3)
+def s_pet_shop(c):
+    c.narr("Pet Shop circles high above, out of reach.",
+           "Cream ate the pillars of the colonnade.\\| The roof",
+           "came down on the bird.")
+    c.anim("dark", 0)
+    c.hurt(0, 12)
 
 
-def t_lovers(c):
-    c.narr("Lovers is inside Joseph's brain.\\| Cream opened",
-           "its mouth next to Joseph's ear.")
-
-    def yes(c):
-        c.narr("Hierophant's tentacle wrapped around your wrist",
-               "a split second before the bite.")
-        c.say("Kakyoin", "\"STOP!\\| That's his BRAIN!\"")
-        c.me("\"...He'd have had most of it left.\"")
-    c.choose("Bite it out", "...No", yes, lambda c: None, 8, -3)
+def s_sun(c):
+    c.narr("You can't bite the sun.\\| So Cream rolled across",
+           "the desert erasing every rock, looking for the",
+           "one that was hiding a man.")
+    c.anim("erase2", 0)
+    c.hurt(0, 12)
 
 
-def t_sun(c):
-    c.narr("Somewhere behind a mirror-rock, a man is hiding",
-           "from his own heat.")
-
-    def yes(c):
-        c.anim("erase3", 0)
-        c.hurt(0, 55)
-        c.narr("Cream ate the rock.\\| Then it ate the air",
-               "conditioner.\\| Then Arabia Fats' left shoe, with the",
-               "foot still in it.")
-    c.choose("Eat the rock", "Wait", yes, lambda c: None, 4, -1)
+def s_wheel(c):
+    c.narr("The car came at you again.\\| Cream opened in its",
+           "path.\\| The bumper and the headlights were gone",
+           "before it hit.")
+    c.anim("bite", 0)
+    c.hurt(0, 10)
 
 
-def t_death13(c):
+def s_dark_blue_moon(c):
+    c.narr("You're drowning.\\| Cream drank the sea around your",
+           "head, leaving a perfect bubble of air.")
+    c.add(10460, [1, CREAM, 0, 0, 80, 0])
+    c.narr("Fish and scales were sucked into the void with it.")
+    c.anim("swallow", 0)
+    c.hurt(0, 10)
+
+
+def s_j_geil(c):
+    c.narr("Hanged Man lives in reflections.\\| Cream ate the",
+           "puddle he was in.\\| Then every window on the street.")
+    c.anim("dark", 2)
+    c.hurt(2, 30)
+
+
+def s_justice(c):
+    c.narr("The fog is crawling into your wounds.\\| Cream",
+           "swallowed the fog around you...\\| and the edges of",
+           "the wounds with it.")
+    c.anim("swallow", 1)
+    c.hurt(1, 20)
+    c.hurt_actor(CREAM, 8, V["tmp"])
+
+
+def s_rubber_soul(c):
+    c.narr("Yellow Temperance is eating you alive.\\| Cream",
+           "ate it back, together with a layer of your skin.\\|",
+           "You laughed.")
+    c.anim("erase1", 0)
+    c.hurt(0, 20)
+    c.hurt_actor(CREAM, 10, V["tmp"])
+
+
+def s_empress(c):
+    c.narr("The Empress is growing out of Joseph's arm.",
+           "Cream bit at it and took a mouthful of both.")
+    c.anim("bite", 0)
+    c.hurt(0, 25)
+    c.hurt_actor(ACT_JOSEPH, 15, V["tmp"])
+    c.say("Joseph", "\"AAARGH! Watch where that thing bites!\"")
+
+
+def s_mariah(c):
+    c.narr("Every piece of metal on you is pulling toward",
+           "the pylons.\\| Cream ate the metal...\\| and the flesh",
+           "it was pressing into.")
+    c.anim("erase1", 0)
+    c.hurt(0, 15)
+    c.hurt_actor(CREAM, 8, V["tmp"])
+
+
+def s_alessi(c):
+    c.narr("Alessi is hiding behind a wall, his axe ready.",
+           "Cream ate the wall.\\| Then the ground under his",
+           "feet.")
+    c.anim("erase2", 1)
+    c.hurt(1, 15)
+
+
+def s_ebony_devil(c):
+    c.narr("The doll scuttled under the bed, giggling.",
+           "Cream ate the bed.")
+    c.anim("dark", 0)
+    for i in range(3):
+        c.hurt(i, 15)
+
+
+def s_tower(c):
+    c.narr("Tower of Gray is too fast to hit.\\| So you didn't",
+           "aim.\\| Cream opened a hole in its flight path.")
+    c.anim("swallow", 0)
+    c.hurt(0, 30)
+    c.hurt(1, 30)
+
+
+def s_anubis(c):
+    c.narr("The sword remembers every attack it has seen.",
+           "...It has never seen nothing.")
+    c.anim("erase2", 0)
+    c.hurt(0, 12)
+
+
+def s_vanilla(c):
+    c.narr("Two voids rolling through the same hall.\\| Neither",
+           "of you can see.\\| Whoever peeks out first...")
+    c.rand(V["tmp"], 0, 1)
+    c.if_var(V["tmp"], 0, 0, has_else=True)
+    c.anim("sphere", 0)
+    c.hurt(0, 15)
+    c.narr("You peeked first.\\| Cream took a bite out of his",
+           "side before he even turned around.")
+    c.else_()
+    c.flash(RED, 31, 6)
+    c.hurt_actor(CREAM, 15, V["tmp2"])
+    c.narr("He peeked first.\\| GAON.\\| Something of yours is",
+           "in his dark space now.")
+    c.end_if()
+
+
+def s_vanilla_sun(c):
+    c.narr("Cream ate the outer wall, the next wall, the",
+           "shutters...\\| until a beam of daylight fell across",
+           "the hall.")
+    c.anim("horizon", 0)
+    c.hurt(0, 25)
+    c.say("Vanilla Ice", "\"GAAAH!\\| You'd tear down Lord DIO's house",
+          "just to burn me?!\"")
+
+
+def s_dio(c):
+    c.narr("Time stopped.\\| ...But inside the void, there is",
+           "no time to stop.\\| Cream kept rolling.")
+    c.anim("dark", 0)
+    c.hurt(0, 10)
+    c.say("DIO", "\"...WHAT?!\\| You moved?!\"")
+
+
+def s_death13(c):
     c.narr("In the dream... Cream isn't here.\\| For the first",
            "time in weeks, nothing is breathing behind you.")
-    c.me("\"(...It's quiet.\\| I hate how much I like it.)\"")
 
 
-def t_mariah(c):
-    c.narr("Every piece of metal on you is magnetized.",
-           "Cream could erase all of it.\\| All of it.")
+def s_lovers(c):
+    c.narr("Lovers is inside Joseph's brain.\\| Cream is too",
+           "big to follow.\\| It waits outside his ear, jaws",
+           "open.")
 
-    def yes(c):
-        c.anim("erase1", 0)
-        for i in (1, 2, 3, 4):
+
+# (troops, page condition, scene, once-guard)
+SITUATIONS = [
+    ([162], dict(turn=(3, 1)), s_hol_horse, None),
+    ([33], dict(turn=(2, 1)), s_geb_far, None),
+    ([33], dict(actor_hp=(CREAM, 1, 40)), s_geb_hide, "once_a"),
+    ([143], dict(turn=(3, 1)), s_pet_shop, None),
+    ([136], dict(turn=(3, 2)), s_sun, None),
+    ([132], dict(turn=(2, 2)), s_wheel, None),
+    ([96], dict(actor_hp=(CREAM, 1, 50)), s_dark_blue_moon, "once_a"),
+    ([117], dict(turn=(3, 2)), s_j_geil, None),
+    ([134], dict(actor_hp=(CREAM, 1, 60)), s_justice, "once_a"),
+    ([112], dict(actor_hp=(CREAM, 1, 60)), s_rubber_soul, "once_a"),
+    ([131], dict(turn=(0, 2)), s_empress, None),
+    ([141], dict(actor_hp=(CREAM, 1, 60)), s_mariah, "once_a"),
+    ([142], dict(turn=(3, 2)), s_alessi, None),
+    ([110], dict(turn=(3, 2)), s_ebony_devil, None),
+    ([87], dict(turn=(0, 2)), s_tower, None),
+    ([39, 40], dict(turn=(3, 2)), s_anubis, None),
+    ([144, 212, 49, 54], dict(turn=(2, 2)), s_vanilla, None),
+    ([144, 212], dict(enemy_hp=(0, 1, 40)), s_vanilla_sun, "once_b"),
+    ([145, 147, 150], dict(enemy_hp=(0, 1, 50)), s_dio, "once_a"),
+    ([138], dict(turn=(0, 1)), s_death13, None),
+    ([135], dict(turn=(0, 1)), s_lovers, None),
+]
+
+
+# ---- finishers -----------------------------------------------------------------
+
+def finisher(idx, anim, *lines, extra=(), say=None):
+    def fn(c):
+        c.se("Darkness1")
+        c.narr(*lines[:4])
+        if lines[4:]:
+            c.narr(*lines[4:])
+        c.anim(anim, idx)
+        c.flash(RED, 31, 6)
+        c.kill(idx)
+        for i in extra:
             c.kill(i)
-        c.hurt(0, 30)
-        c.hurt_actor(CREAM, 20, V["tmp"])
-        c.narr("Zippers, buttons, coins... and the flesh they",
-               "were pressing into.\\| Clean round holes.",
-               "The car and the drums went with them.")
-        c.say("Mariah", "\"Wh-What kind of person does that to",
-              "themselves?!\"")
-    c.choose("Erase the metal", "No", yes, lambda c: None, 6, -2)
+        if say:
+            c.me(say)
+        void_add(c, V, 3)
+    return fn
 
 
-def t_alessi(c):
-    c.narr("Alessi is standing on solid ground.\\| For now.")
-
-    def yes(c):
-        c.anim("erase2", 1)
-        c.hurt(1, 50)
-        c.narr("Cream ate the ground under him.\\| He fell into",
-               "the hole up to his waist...\\| Then Cream ate the",
-               "edge of the hole.")
-        c.say("Alessi", "\"AAAAH! My legs! Where are my LEGS?!\"")
-    c.choose("Eat the ground", "No", yes, lambda c: None, 5, -2)
-
-
-def t_darby(c):
-    c.narr("D'Arby keeps the souls he wins in poker chips.",
-           "Cream could eat the table.\\| And the hand on it.")
-
-    def yes(c):
-        c.anim("bite", 0)
-        c.hurt(0, 40)
-        c.narr("The cards vanished. The table vanished.",
-               "D'Arby's fingers went with them.")
-        c.say("D'Arby", "\"...That is NOT how the game is played!\"")
-        c.me("\"Then you shouldn't have played with me.\"")
-    c.choose("Eat the game", "Play fair", yes, lambda c: None, 5, -2)
-
-
-def t_pet_shop(c):
-    c.narr("Ice missiles are coming.\\| Cream opened wide.")
-
-    def yes(c):
-        for i in (1, 2, 3, 4, 5):
-            c.anim("swallow", i)
-            c.kill(i)
-        c.anim("bite", 0)
-        c.hurt(0, 30)
-        c.narr("It swallowed every missile...\\| then caught the",
-               "falcon by one wing.\\| A few feathers drifted down.")
-    c.choose("Eat everything", "Just defend", yes, lambda c: None, 4, -1)
-
-
-def t_vanilla(c):
-    c.narr("Two voids are rolling through the same mansion.",
-           "Neither of you can see.\\| Both of you are hungry.")
-    c.narr("...But only one of you is a vampire.")
-
-    def yes(c):
-        c.anim("horizon", 0)
-        c.shake(9, 12)
-        c.narr("GAON GAON GAON.\\| Cream ate the outer wall, the",
-               "next wall, the shutters...\\| until a beam of",
-               "daylight fell across the hall.")
-        c.hurt(0, 60)
-        c.say("Vanilla Ice", "\"GAAAAAAAH!!\\| THE SUN!\\| You eat a hole in",
-              "Lord DIO's house to burn ME?!\"")
-        c.me("\"Your Cream made the first holes.\\| I just",
-             "finished the job.\"")
-    c.choose("Eat a path to the sun", "Fight void to void", yes,
-             lambda c: (c.anim("dark", 0), c.hurt(0, 25), c.hurt_actor(CREAM, 25, V["tmp"]),
-                        c.narr("The two spheres grazed each other.",
-                               "Both of you lost something you'll never get back.")), 5, 3)
-
-
-def t_dio(c):
-    c.narr("DIO is laughing.\\| Cream is shaking.\\| Not with",
-           "fear... with appetite.")
-
-    def yes(c):
-        for i in (1, 2, 3, 4):
-            c.kill(i)
-        c.anim("bite", 0)
-        c.hurt(0, 12)
-        c.narr("Cream bit off DIO's arm at the shoulder.",
-               "DIO grew it back, still laughing.")
-        c.say("DIO", "\"WRYYY! Delicious, isn't it?\\| Come, then!\\|",
-              "Eat me until one of us is empty!\"")
-    c.choose("Eat DIO", "Hold it back", yes, lambda c: None, 6, -2)
-
-
-def t_hol_horse(c):
-    c.narr("Emperor's bullets curve in the air.\\| Cream",
-           "opened its mouth in their path.")
-
-    def yes(c):
-        c.anim("swallow", 0)
-        c.hurt(0, 40)
-        c.narr("The bullets never came out.\\| The next thing Cream",
-               "swallowed was Hol Horse's hat...\\| and a strip of",
-               "scalp under it.")
-        c.say("Hol Horse", "\"MY HAIR!\\| What's WRONG with you?!\"")
-    c.choose("Swallow the bullets", "Dodge", yes, lambda c: None, 4, -1)
-
-
-def t_geb(c):
-    c.narr("N'Doul is listening for footsteps.\\| The void",
-           "makes no sound at all.")
-
-    def yes(c):
-        c.anim("sphere", 0)
-        c.hurt(0, 50)
-        c.narr("The sphere rolled along the water claw back to",
-               "its master, erasing the sand in a straight line.",
-               "Then it reached his cane.\\| Then his hand.")
-    c.choose("Follow the water", "Wait", yes, lambda c: None, 4, -1)
-
-
-def t_anubis(c):
-    c.narr("The sword is the Stand.\\| The man holding it",
-           "is just a sheath.")
-
-    def yes(c):
-        c.anim("bite", 0)
-        c.hurt(0, 70)
-        c.narr("Cream bit the blade in half.\\| And the hand",
-               "holding it.\\| The barber fell to his knees,",
-               "staring at his wrist.")
-        c.me("\"(He's free now.\\| Mostly.)\"")
-    c.choose("Eat the sword", "Not the hand", yes, lambda c: None, 5, -2)
-
-
-def t_midler(c):
-    c.narr("High Priestess bares a mouthful of teeth.",
-           "Cream bares a bigger one.")
-
-    def yes(c):
-        c.anim("bite", 0)
-        c.hurt(0, 40)
-        c.narr("Teeth against teeth.\\| Cream won.\\| It spat out",
-               "a mouthful of Stand fragments like broken glass.")
-    c.choose("Bite back", "No", yes, lambda c: None, 3, -1)
-
-
-def t_cameo(c):
-    c.narr("It looks like Abdul.\\| It speaks like Abdul.",
-           "Cream doesn't care what it looks like.")
-
-    def yes(c):
-        c.anim("erase2", 0)
-        c.hurt(0, 50)
-        c.narr("Cream erased the fake Abdul's face first.",
-               "On purpose.")
-        c.me("\"(...Why did that feel good?)\"")
-    c.choose("Erase his face", "No", yes, lambda c: None, 5, -2)
-
-
-def t_fleshbud(c):
-    c.narr("DIO's flesh bud is in Kakyoin's forehead.",
-           "Cream could take it out.\\| With a spoonful of skull.")
-
-    def yes(c):
-        c.anim("bite", 0)
-        c.hurt(0, 50)
-        c.narr("GAON.\\| The flesh bud was gone...\\| along with a",
-               "perfect circle of skin and bone.",
-               "Kakyoin will have a dent there forever.")
-        c.me("\"...You're welcome.\"")
-    c.choose("Scoop it out", "Let Jotaro do it", yes, lambda c: None, 7, -3)
-
-
-def t_fleshbud_pol(c):
-    c.narr("Polnareff's flesh bud is twitching.\\| Cream",
-           "is twitching too.")
-
-    def yes(c):
-        for i in range(7):
-            c.kill(i)
-        c.anim("bite", 7)
-        c.hurt(7, 50)
-        c.narr("Cream ate every afterimage of Silver Chariot...",
-               "and a lock of Polnareff's tower of hair.")
-        c.say("Polnareff", "\"...Mon...\\| ...cheveux...\"")
-    c.choose("Eat the afterimages", "No", yes, lambda c: None, 3, -1)
-
-
-def t_forever(c):
-    c.narr("The ship IS the Stand.\\| Cream is starving.")
-
-    def yes(c):
-        c.kill(1); c.kill(2)
-        c.anim("dark", 0)
-        c.hurt(0, 40)
-        c.narr("Cream ate pipes, the hydrant, a propeller...",
-               "The ape screamed like the ship was its body.",
-               "Because it was.")
-    c.choose("Eat the ship", "We're on the ship", yes, lambda c: None, 4, -1)
-
-
-def t_dan(c):
-    c.narr("Steely Dan is smiling.\\| He thinks he's safe.")
-
-    def yes(c):
-        c.anim("bite", 0)
-        c.hurt(0, 50)
-        c.narr("Cream bit his smile off.\\| The rest of the",
-               "face stayed, mostly.")
-        c.say("Steely Dan", "\"Hhhfff... hhfff...!!\"")
-    c.choose("Take the smile", "Let Jotaro handle it", yes, lambda c: None, 5, -1)
-
-
-def t_joey(c):
-    c.narr("The dolls are coming.\\| Cream loves dolls.")
-
-    def yes(c):
-        for i in (1, 2, 3):
-            c.anim("bite", i)
-            c.kill(i)
-        c.narr("Cream ate the dolls head first.\\| You kept the",
-               "rest...\\| no.\\| There was no rest.")
-    c.choose("Eat the dolls", "No", yes, lambda c: None, 3, -1)
-
-
-BOSS_TRICKS = [
-    ([87], t_tower), ([89], t_polnareff), ([96], t_dark_blue_moon), ([110], t_ebony_devil),
-    ([112], t_rubber_soul), ([117], t_j_geil), ([131], t_empress), ([132], t_wheel),
-    ([134], t_justice), ([135], t_lovers), ([136], t_sun), ([138], t_death13),
-    ([141], t_mariah), ([142], t_alessi), ([155, 59], t_darby), ([143], t_pet_shop),
-    ([144, 212, 49, 54], t_vanilla), ([145, 147, 150], t_dio), ([162], t_hol_horse),
-    ([33], t_geb), ([39, 40], t_anubis), ([29], t_midler), ([27], t_cameo),
-    ([86], t_fleshbud), ([94], t_fleshbud_pol), ([104], t_forever), ([221], t_dan),
-    ([109], t_joey),
+FINISHERS = [   # (troops, enemy index, scene)
+    ([87], 0, finisher(0, "bite", "Tower of Gray buzzed past your face one time",
+                       "too many.\\| Cream bit it out of the air.",
+                       "A little wet crunch.\\| Then nothing.", extra=(1,))),
+    ([96], 0, finisher(0, "swallow", "Dark Blue Moon tried to swim away.",
+                       "Cream opened its mouth under the water and the",
+                       "whole current went in.\\| So did he.",
+                       say="\"Glub.\"")),
+    ([110], 0, finisher(0, "bite", "The doll stopped giggling when Cream picked it",
+                        "up.\\| It ate it slowly, from the feet.",
+                        "In the hotel room below, a man screamed and",
+                        "then went quiet.", extra=(1, 2))),
+    ([112], 0, finisher(0, "erase3", "Rubber Soul's slime armor was gone.\\| Under it",
+                        "was just a man.\\| Cream erased him from the",
+                        "waist down, then waited.",
+                        say="\"Still invincible?\"")),
+    ([117], 0, finisher(0, "dark", "J. Geil ran.\\| The void rolled after him through",
+                        "three walls and a parked car.",
+                        "They found his hands.\\| Only his hands.", extra=(2,))),
+    ([131], 0, finisher(0, "bite", "The Empress begged in Nena's voice.",
+                        "Cream bit her off Joseph's arm in one mouthful",
+                        "and chewed.\\| She was still talking.",
+                        say="\"Shut up.\"")),
+    ([132], 0, finisher(0, "sphere", "The car tried to back away.\\| The sphere rolled",
+                        "through the engine, the seats, and the man",
+                        "inside, in that order.\\| Only the wheels were",
+                        "left, still spinning.")),
+    ([134], 1, finisher(1, "horizon", "Cream swallowed the fog.\\| All of it.\\| With",
+                        "nothing left to hide in, Enya's Stand died in",
+                        "the void with a sound like wet paper.",
+                        extra=(0, 2, 3, 4))),
+    ([136], 0, finisher(0, "erase3", "The sun in the sky flickered and went out.",
+                        "Behind the last mirror-rock, Arabia Fats sat",
+                        "with no legs, staring at Cream's mouth.")),
+    ([141], 0, finisher(0, "dark", "Mariah stuck to a pylon, pinned by her own",
+                        "magnets.\\| Cream ate the pylon.\\| Then the",
+                        "arm stuck to it.", extra=(1, 2, 3, 4))),
+    ([142], 1, finisher(1, "erase2", "Alessi tried to crawl away on his elbows.",
+                        "Cream let him crawl a little.\\| Then it ate",
+                        "the ground in front of him, and him with it.", extra=(0,))),
+    ([143], 0, finisher(0, "bite", "The falcon fell, one wing gone.\\| Cream caught",
+                        "it before it hit the floor.\\| A few feathers",
+                        "drifted down.\\| That was all.", extra=(1, 2, 3, 4, 5))),
+    ([162], 0, finisher(0, "sphere", "Hol Horse ran for his horse.\\| The void got",
+                        "there first.\\| The horse, then the hat, then",
+                        "the man under the hat.")),
+    ([33], 0, finisher(0, "sphere", "The sphere reached N'Doul at last.\\| He heard",
+                        "nothing.\\| He only felt the ground under his",
+                        "knees disappear.")),
+    ([39, 40], 0, finisher(0, "bite", "Cream bit the sword in half.\\| Then the hand",
+                           "holding it.\\| Then the arm, to be sure.",
+                           say="\"Learn THAT.\"")),
+    ([29], 0, finisher(0, "bite", "High Priestess bared her teeth.\\| Cream bared",
+                       "more.\\| It spat her out in pieces, like",
+                       "broken glass.")),
+    ([27], 0, finisher(0, "erase2", "The fake Abdul smiled with Abdul's face.",
+                       "Cream erased the face first.\\| On purpose.",
+                       "The clay body crumbled after it.")),
+    ([221], 0, finisher(0, "bite", "Steely Dan was still begging when Cream bit",
+                        "his smile off.\\| The rest followed.",
+                        say="\"You talk too much.\"")),
+    ([104], 0, finisher(0, "dark", "The ship was the ape, and the ape was the ship.",
+                        "Cream ate the hull out from under it.\\| The sea",
+                        "took what was left.", extra=(1, 2))),
+    ([144, 212], 0, finisher(0, "horizon", "Vanilla Ice crawled out of his void, smoking",
+                             "in the sunlight.\\| He looked at you.\\| You",
+                             "looked at him.\\| Two Creams.\\| One mouth",
+                             "was faster.", say="\"There can only be one.\"")),
 ]
 
 
@@ -885,30 +819,37 @@ def patch_db(db, stats):
     names = {v.findtext("name"): int(v.get("id")) for v in db.find("variables")}
     V["void"] = names["Cream void"]
     vars_el = db.find("variables")
-    for k in ("tmp", "tmp2", "count"):
+    for k in ("tmp", "tmp2", "count", "once_a", "once_b"):
         V[k] = len(vars_el) + 1
         ET.SubElement(ET.SubElement(vars_el, "Variable", id=f"{V[k]:04d}"), "name").text = f"Cream battle {k}"
     stats["switch skills"] = add_switch_skills(db)
 
-    bosses = {tid for ids, _ in BOSS_TRICKS for tid in ids} | {11, 46, 75, 78, 80, 157}
-    tricks = {tid: fn for ids, fn in BOSS_TRICKS for tid in ids}
+    bosses = {tid for ids, *_ in SITUATIONS + FINISHERS for tid in ids} | \
+        {11, 46, 75, 78, 80, 86, 89, 94, 109, 155, 59, 157}
     for tr in db.find("troops"):
         if not tr.findtext("name"):
             continue
         tid = int(tr.get("id"))
         pages = tr.find("pages")
+
+        def add(cmds, **cond):
+            pages.append(page(len(pages) + 1, cmds, **cond))
         pages.append(switch_page(len(pages) + 1, SW["scatter"], scatter(tid in bosses)))
         pages.append(switch_page(len(pages) + 1, SW["offering"], offering()))
-        if tid in tricks:
-            c = B()
-            c.if_var(GATE[0], 0, GATE[1])
-            c.if_in_party(CREAM)
-            c.se("Darkness1")
-            tricks[tid](c)
-            c.end_if()
-            c.end_if()
-            pages.append(troop_page(len(pages) + 1, c.list, turn=(0, 1)))
-            stats["boss tricks"] = stats.get("boss tricks", 0) + 1
+        mine = [(cond, fn, once) for ids, cond, fn, once in SITUATIONS if tid in ids]
+        fins = [(idx, fn) for ids, idx, fn in FINISHERS if tid in ids]
+        if not (mine or fins):
+            continue
+        reset = B()
+        for k in ("once_a", "once_b"):
+            reset.var(V[k], 0, 0, 0)
+        add(reset.list, turn=(0, 0))
+        for cond, fn, once in mine:
+            add(gated(fn, once), **cond)
+            stats["situations"] = stats.get("situations", 0) + 1
+        for idx, fn in fins:
+            add(gated(fn), enemy_hp=(idx, 1, 20))
+            stats["finishers"] = stats.get("finishers", 0) + 1
 
 
 def main():
