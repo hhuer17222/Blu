@@ -81,8 +81,12 @@ só sem o painel.
 |---|---|
 | ![](docs/cream-escolha.png) | ![](docs/cream-vanilla.png) |
 
-- Na escolha de Stand ("Please select a Stand range") há a opção **???**: o
-  Abdul mostra a carta do Cream e avisa que ele "só tem apetite".
+- **Como pegar:** no início, logo depois das explicações do Steel, aparece
+  "...From somewhere in the dark, something is calling you." → **Answer it**
+  → escolha a dificuldade → na cartomante, "Please select a Stand range" →
+  **???** → Yes. (No jogo original a escolha manual de Stand só aparecia depois
+  de zerar 2 vezes; o mod oferece o caminho do Cream já na primeira jogada.
+  Quem já zerou 2 vezes usa o "skip personality evaluation" normal.)
 - É um herói novo (82) montado a partir da protagonista do Red Garland
   (personalidade fria/distante): os ~170 pontos do jogo que dependem do Stand
   ganharam uma versão do Cream, com nome, golpes, animações e sprite trocados.

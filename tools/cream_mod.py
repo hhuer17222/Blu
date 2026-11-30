@@ -41,6 +41,7 @@ CREAM = 82                        # new actor id
 ACTOR_VARS = (18, 408, 1043)      # variables that hold an actor id
 VAR_PROTAG = 18
 CE_HOTEL, CE_FUTURE, CE_PRE_FINAL = 164, 39, 84
+VAR_CLEARED = 37                  # 'times cleared'
 CE_TALK = {86: "jotaro", 87: "kakyoin", 88: "joseph", 89: "abdul", 90: "polnareff", 91: "iggy"}
 SW_ABDUL_DEAD = 216
 ACT = {"jotaro": 1, "joseph": 2, "abdul": 3, "kakyoin": 4, "polnareff": 5, "iggy": 6}
@@ -1200,6 +1201,43 @@ def stand_choice(cmds, mapper):
     return out, n
 
 
+def first_run_offer(cmds):
+    """In the original game the Stand menu (and so '???') is only offered after
+    clearing the game twice ('times cleared' >= 2). On earlier runs, offer it
+    through Cream calling from the dark; answering takes the same path as
+    'skip personality evaluation'."""
+    for i, (code, ind, s, p) in enumerate(cmds):
+        if code == 12010 and p[:5] == [1, VAR_CLEARED, 0, 2, 1]:
+            end = i + 1
+            while not (cmds[end][0] == 22011 and cmds[end][1] == ind):
+                end += 1
+            if not any("skip personality evaluation" in cmds[j][2] for j in range(i, end)):
+                continue                                  # another 'times cleared' check
+            yes = next(j for j in range(i, end) if cmds[j][0] == 20140 and cmds[j][2] == "Yes")
+            no = next(j for j in range(yes + 1, end) if cmds[j][0] == 20140 and cmds[j][1] == cmds[yes][1])
+            body = cmds[yes + 1:no]                       # difficulty, skip switch, go to Abdul
+            c = Story()
+            c._if([1, VAR_CLEARED, 0, 2, 4, 0], False)     # cleared fewer than 2 times
+            c.narr("...From somewhere in the dark, something is",
+                   "calling you.")
+            c.narr("It has no shape and no voice.\\| Only hunger.")
+            c.narr("(Answering lets you pick your Stand yourself,",
+                   "including the one calling you: '???'.",
+                   "You will miss some evaluation stat bonuses.)")
+            c.add(10140, [2], "Answer it/Ignore it")
+            c.add(20140, [0], "Answer it")
+            c.list += [(cc, dd - body[0][1] + c.indent + 1, ss, pp) for cc, dd, ss, pp in body]
+            c.add(20140, [1], "Ignore it")
+            c.indent += 1
+            c.add(10)
+            c.indent -= 1
+            c.add(20141)
+            c.end_if()
+            block = shifted(c.list, ind)
+            return cmds[:end + 1] + block + cmds[end + 1:], 1
+    return cmds, 0
+
+
 def other_stand_branches(cmds):
     """Index of the first 'if actor 28..44 in party' that sets a Stand sprite,
     if the list has no branch for the template (Red Garland is the default)."""
@@ -1297,6 +1335,9 @@ def patch_map(root, mapper, stats, map_id=None):
         new, n = clone_template_blocks(cmds, mapper)
         new, d = duplicate_graphics(new, mapper)
         new, m = stand_choice(new, mapper)
+        new, offer = first_run_offer(new)
+        stats["first-run offer"] = stats.get("first-run offer", 0) + offer
+        m += offer
         new, dflt = add_default_branch(new)
         stats["default sprites"] = stats.get("default sprites", 0) + dflt
         d += dflt
