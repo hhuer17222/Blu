@@ -81,12 +81,11 @@ só sem o painel.
 |---|---|
 | ![](docs/cream-escolha.png) | ![](docs/cream-vanilla.png) |
 
-- **Como pegar:** no início, logo depois das explicações do Steel, aparece
-  "...From somewhere in the dark, something is calling you." → **Answer it**
-  → escolha a dificuldade → na cartomante, "Please select a Stand range" →
-  **???** → Yes. (No jogo original a escolha manual de Stand só aparecia depois
-  de zerar 2 vezes; o mod oferece o caminho do Cream já na primeira jogada.
-  Quem já zerou 2 vezes usa o "skip personality evaluation" normal.)
+- **Como pegar:** New Game → depois de "Start the game" (no menu do Steel)
+  aparece **"Start the game with Cream, the Stand of Vanilla Ice?"** → **Yes,
+  start with Cream** → escolha a dificuldade → na cartomante o Abdul entrega o
+  Cream direto (só falta dar o nome). Pula o questionário de personalidade.
+  A opção **???** também continua no menu manual de escolha de Stand.
 - É um herói novo (82) montado a partir da protagonista do Red Garland
   (personalidade fria/distante): os ~170 pontos do jogo que dependem do Stand
   ganharam uma versão do Cream, com nome, golpes, animações e sprite trocados.

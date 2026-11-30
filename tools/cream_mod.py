@@ -1090,6 +1090,10 @@ def patch_db(db, stats):
         return vid
     V = {k: var(f"Cream {k}") for k in ("void", "stage", "done", "whisper", "roll", "roll2", "battle", "quiet")}
     mapper.V = V
+    sws = db.find("switches")
+    mapper.sw_start = len(sws) + 1
+    ET.SubElement(ET.SubElement(sws, "Switch", id=f"{mapper.sw_start:04d}"), "name").text = "Cream Start"
+    stats["switch"] = mapper.sw_start
 
     # clone Red Garland blocks first (so the new events below are not cloned)
     for lst in db.iter("event_commands"):
@@ -1196,45 +1200,86 @@ def stand_choice(cmds, mapper):
                      (20141, d, "", []), (10, d, "", [])]
             out[i] = (code, ind, "Short/Middle/Long/???", p)
             out = out[:end] + case + out[end:]
+            # 'Start with Cream' chosen: skip the menu and hand Cream over
+            top = max(k for k in range(i) if out[k][0] == 10110 and out[k][1] == ind)
+            c = Story()
+            c.add(10110, [], "...Your Stand found you before I could.")
+            c.add(20110, [], "A Stand that devours everything it touches.")
+            c.say("Abdul", "\"...No range. No shape.\\| Only an appetite.\\|",
+                  "Take care of it... and of yourself.\"")
+            direct = [(12010, ind, "", [0, mapper.sw_start, 0, 0, 0, 0]),
+                      (pic[0], ind + 1, pic[2], pic[3])] + shifted(c.list, ind + 1)
+            direct += [(cc, dd - out[yes][1] + ind, ss, pp) for cc, dd, ss, pp in yes_body]
+            direct += [(10, ind + 1, "", []), (22011, ind, "", [])]
+            out = out[:top] + direct + out[top:]
             n += 1
         i += 1
     return out, n
 
 
-def first_run_offer(cmds):
-    """In the original game the Stand menu (and so '???') is only offered after
-    clearing the game twice ('times cleared' >= 2). On earlier runs, offer it
-    through Cream calling from the dark; answering takes the same path as
-    'skip personality evaluation'."""
+def start_offer(cmds, sw_start):
+    """Right after New Game (before Steel's explanation): 'Start with Cream?'.
+    Yes takes the 'skip personality evaluation' path (difficulty, then Abdul),
+    and Abdul hands over Cream directly (see stand_choice)."""
     for i, (code, ind, s, p) in enumerate(cmds):
         if code == 12010 and p[:5] == [1, VAR_CLEARED, 0, 2, 1]:
             end = i + 1
             while not (cmds[end][0] == 22011 and cmds[end][1] == ind):
                 end += 1
             if not any("skip personality evaluation" in cmds[j][2] for j in range(i, end)):
-                continue                                  # another 'times cleared' check
+                continue
             yes = next(j for j in range(i, end) if cmds[j][0] == 20140 and cmds[j][2] == "Yes")
             no = next(j for j in range(yes + 1, end) if cmds[j][0] == 20140 and cmds[j][1] == cmds[yes][1])
             body = cmds[yes + 1:no]                       # difficulty, skip switch, go to Abdul
+            # insert before the call to Steel's explanation that precedes this block
+            at = max((k for k in range(i) if cmds[k][0] == 12330 and cmds[k][3][:2] == [1, 5]), default=i)
             c = Story()
-            c._if([1, VAR_CLEARED, 0, 2, 4, 0], False)     # cleared fewer than 2 times
-            c.narr("...From somewhere in the dark, something is",
-                   "calling you.")
-            c.narr("It has no shape and no voice.\\| Only hunger.")
-            c.narr("(Answering lets you pick your Stand yourself,",
-                   "including the one calling you: '???'.",
-                   "You will miss some evaluation stat bonuses.)")
-            c.add(10140, [2], "Answer it/Ignore it")
-            c.add(20140, [0], "Answer it")
+            c.narr("Start the game with Cream,", "the Stand of Vanilla Ice?")
+            c.narr("(This skips the personality test, so you miss",
+                   "some of its stat bonuses.)")
+            c.add(10140, [2], "Yes, start with Cream/No")
+            c.add(20140, [0], "Yes, start with Cream")
+            c.indent += 1
+            c.switch(sw_start, True)
+            c.indent -= 1
             c.list += [(cc, dd - body[0][1] + c.indent + 1, ss, pp) for cc, dd, ss, pp in body]
-            c.add(20140, [1], "Ignore it")
+            c.add(20140, [1], "No")
             c.indent += 1
             c.add(10)
             c.indent -= 1
             c.add(20141)
-            c.end_if()
-            block = shifted(c.list, ind)
-            return cmds[:end + 1] + block + cmds[end + 1:], 1
+            block = shifted(c.list, cmds[at][1])
+            return cmds[:at] + block + cmds[at:], 1
+    return cmds, 0
+
+
+SW_SKIP_EVALUATION = 680
+
+
+def start_offer_first_run(cmds, sw_start):
+    """First playthrough (the opening page with no 'skip evaluation' offer):
+    ask right after 'Start the game', before the difficulty question. Yes turns
+    on 'skip evaluation' + 'Cream Start'; the normal flow (difficulty, then
+    Abdul) continues and Abdul hands Cream over."""
+    for i, (code, ind, s, p) in enumerate(cmds):
+        if code == 10110 and "it looks like this is your first time" in s:
+            c = Story()
+            c.narr("Start the game with Cream,", "the Stand of Vanilla Ice?")
+            c.narr("(This skips the personality test, so you miss",
+                   "some of its stat bonuses.)")
+            c.add(10140, [2], "Yes, start with Cream/No")
+            c.add(20140, [0], "Yes, start with Cream")
+            c.indent += 1
+            c.switch(sw_start, True)
+            c.switch(SW_SKIP_EVALUATION, True)
+            c.add(10)
+            c.indent -= 1
+            c.add(20140, [1], "No")
+            c.indent += 1
+            c.add(10)
+            c.indent -= 1
+            c.add(20141)
+            return cmds[:i] + shifted(c.list, ind) + cmds[i:], 1
     return cmds, 0
 
 
@@ -1335,7 +1380,9 @@ def patch_map(root, mapper, stats, map_id=None):
         new, n = clone_template_blocks(cmds, mapper)
         new, d = duplicate_graphics(new, mapper)
         new, m = stand_choice(new, mapper)
-        new, offer = first_run_offer(new)
+        new, offer = start_offer(new, mapper.sw_start)
+        if not offer:
+            new, offer = start_offer_first_run(new, mapper.sw_start)
         stats["first-run offer"] = stats.get("first-run offer", 0) + offer
         m += offer
         new, dflt = add_default_branch(new)
