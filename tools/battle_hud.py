@@ -60,7 +60,8 @@ PROTAG_SWITCH = 359        # "Male Player"
 PROTAG_VAR = 28            # "Player Graphic", 1-4
 PROTAG_FACES = {
     True: [("jojo-orichara", 0), ("jojo-F2", 0), ("jojo-orichara", 1), ("jojo-orichara2", 6)],
-    False: [("jojo-orichara", 2), ("jojo-F2", 10), ("jojo-orichara", 3), ("jojo-orichara2", 7)],
+    False: [("jojo-orichara", 2), ("jojo-F2", 10), ("jojo-orichara", 3), ("jojo-orichara2", 7),
+            ("neet-face", 0)],   # 5 = NEET girl (tools/neet_mod.py)
 }
 
 
@@ -111,7 +112,8 @@ def make_pictures(game, actors):
         make_card(game, face_name, face_idx, os.path.join(pic, f"hud_f{aid:04d}.png"))
     for male, faces in PROTAG_FACES.items():
         for i, (face_name, face_idx) in enumerate(faces):
-            make_card(game, face_name, face_idx, os.path.join(pic, protag_picture(male, i) + ".png"))
+            if os.path.exists(os.path.join(game, "FaceSet", face_name + ".png")):
+                make_card(game, face_name, face_idx, os.path.join(pic, protag_picture(male, i) + ".png"))
     for i in range(BAR_STEPS + 1):
         for kind, full, low in (("h", (90, 220, 90), (230, 80, 60)), ("s", (90, 160, 255), (90, 160, 255))):
             bar = Image.new("RGB", (52, 4), (10, 10, 10))
@@ -212,7 +214,7 @@ def hud_update_commands(vbase, v_slot, sw_visible, actor_order):
         # The player picks the protagonist's look: switch "Male Player" and
         # variable "Player Graphic" (1-4) select one of 8 faces (CE "Reset Actor Sprites").
         c.if_var(PROTAG_VAR, 1, 1, has_else=True)
-        c.if_var(PROTAG_VAR, 2, len(PROTAG_FACES[True]), has_else=True)
+        c.if_var(PROTAG_VAR, 2, max(len(f) for f in PROTAG_FACES.values()), has_else=True)
         c.if_switch(PROTAG_SWITCH, True, has_else=True)
         for male in (True, False):
             for i in range(len(PROTAG_FACES[male])):

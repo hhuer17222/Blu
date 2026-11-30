@@ -25,11 +25,40 @@ durante batalhas. O mod inclui um `EasyRPG.ini` que liga os comandos de imagem
 do RPG Maker 2003 no EasyRPG. No `RPG_RT.exe` o jogo continua funcionando,
 só sem o painel.
 
+### Nova aparência: NEET girl (opção 5)
+
+| Escolha de aparência | Cena da rota do Jotaro |
+|---|---|
+| ![](docs/neet-escolha.png) | ![](docs/neet-cena.png) |
+
+- Na escolha de aparência (Abdul no começo e salão da Aya), para garotas,
+  "Chubby" virou **More... → Chubby / Shut-in**. Shut-in define a variável 28
+  ("Player Graphic") como 5.
+- Todos os 327 pontos do jogo que trocam gráfico pela aparência 3 ganharam uma
+  versão para a 5 (roupas, banho, fantasias, epílogo adulto, quase morte,
+  foto em grupo, rostos nas mensagens...).
+- **Cenas** (inglês, como o resto do jogo), disparadas pelos eventos do próprio jogo:
+  - *Hotel Stay*: noites ímpares = cena de romance; pares = cena de "perdedora"
+    (Joseph, Polnareff, Abdul, Iggy, garçom, monólogo).
+  - Romance com **Jotaro ou Kakyoin**: em cada cena vale quem tem mais pontos de
+    amizade (e está no grupo). 4 cenas para cada.
+  - Confissão na noite antes da batalha final (ou no menu pré-batalha final).
+  - Valentine próprio: chocolate "de obrigação" para todos, especial para o par.
+  - Epílogo próprio, que muda conforme a confissão (e se o Kakyoin sobreviveu).
+  - Conversas com os Cruzados: 1 em 3 vira uma conversa especial da NEET.
+  - Fome/sede: 1 em 3 rende uma fala extra dela.
+- Arte provisória derivada da garota "Short" do jogo (`tools/neet_assets.py`):
+  rosto com 6 expressões, 12 conjuntos de sprites, figura e foto.
+  `tools/ai_to_sprite.py` converte ilustração de IA para o estilo do jogo.
+
 ## Estrutura
 
 ```
 tools/build_mod.sh         monta o mod completo a partir do jogo original
 tools/battle_hud.py        painel do grupo em batalha (gera imagens + eventos)
+tools/neet_assets.py       arte da NEET girl (derivada da garota "Short")
+tools/neet_mod.py          opção de aparência 5 + cenas + romance
+tools/ai_to_sprite.py      converte ilustração de IA para pixel art do jogo
 tools/shot.sh              roda o EasyRPG sem tela (Xvfb) e tira prints para teste
 tools/charset_builder.py   gerador de CharSets no estilo do jogo
 sprites/specs/*.json       definição de cada personagem (cabeça em ASCII + cores)
@@ -98,14 +127,16 @@ tools/build_mod.sh "/caminho/7SU-R v1.2.23" out liblcf/build/lcf2xml
 ```
 
 Gera `out/game/` (jogo já modificado) e `out/blu-mod-patch.zip` (só os
-arquivos novos/alterados: `RPG_RT.ldb`, `EasyRPG.ini`, `Picture/hud_*.png`,
-CharSets). Para instalar, extraia o zip por cima da pasta do jogo (faça backup
+arquivos novos/alterados: `RPG_RT.ldb`, os mapas alterados, `EasyRPG.ini`,
+imagens do painel e da NEET, CharSets). Para instalar, extraia o zip por cima da pasta do jogo (faça backup
 do `RPG_RT.ldb` original) e abra com o EasyRPG Player.
 
-O mod altera o banco de dados com IDs novos, sem mexer nos existentes:
-variáveis 3341–3373, interruptor 1301, eventos comuns 202 (HUD Update) e
-203 (HUD Cleanup), imagens 38–49 e duas páginas novas no fim de cada grupo
-de inimigos.
+O mod usa IDs novos, depois dos existentes: variáveis 3341–3349 (NEET) e
+3350–3382 (painel), interruptor 1301, eventos comuns 202–205 (NEET Confession,
+Night, Valentine, Future) e 206–207 (HUD Update/Cleanup), imagens 38–49, duas
+páginas no fim de cada grupo de inimigos. Eventos originais alterados:
+Hotel Stay (164), Pre-Decisive Battle (84), Valentine (19), Future (39),
+Talk with X (86–91), Got Hungry/Thirsty (59/60).
 
 ## Sprites novos
 

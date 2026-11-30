@@ -1,0 +1,969 @@
+#!/usr/bin/env python3
+"""NEET girl: a 5th appearance option for the female protagonist, with her own
+reactions, loser-flavoured banter and a romance route with Jotaro or Kakyoin
+(whoever has more Friendship Points at each key moment).
+
+Run tools/neet_assets.py on the game first (it creates the graphics).
+
+What this does to the game (GAME_DIR is modified in place):
+  * Appearance menus (Fortuneteller, Cinderella salon, debug/test copies):
+    "Chubby" becomes "More...", which asks "Chubby / Shut-in".
+    Shut-in sets "Player Graphic" (var 28) to 5.
+  * Every "if Player Graphic == 3" block in the game (outfits, faces, photos,
+    move routes, ...) gets a twin "== 5" block that uses the NEET graphics.
+  * New common events with the scenes, hooked into existing ones:
+      Hotel Stay Crusaders -> NEET Night (romance scenes / banter / confession)
+      Pre-Decisive Battle  -> confession, if it did not happen yet
+      Valentine Event      -> NEET Valentine (replaces it for her)
+      Future (epilogue)    -> NEET Future (replaces it for her)
+      Talk with X          -> 1 in 3 chance of a NEET-specific chat
+      Got Hungry / Thirsty -> 1 in 3 chance of a NEET quip
+
+Usage: python3 tools/neet_mod.py GAME_DIR --lcf2xml path/to/lcf2xml
+"""
+import argparse
+import copy
+import textwrap
+import glob
+import os
+import shutil
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+
+from battle_hud import Cmds, add_common_event
+
+NEET = 5                       # value of "Player Graphic" for the NEET girl
+SRC_LOOK = 3                   # the "Short" look her graphics are based on
+VAR_LOOK = 28                  # "Player Graphic"
+SW_MALE, SW_FEMALE, SW_SHORT = 359, 360, 332
+VAR_FP = {"jotaro": 194, "kakyoin": 195, "joseph": 196, "abdul": 197, "polnareff": 198, "iggy": 199}
+VAR_DAY = 61
+SW_FOUND_MANOR, SW_NEAR_MANOR = 194, 372
+SW_KAKYOIN_DEAD = 215
+ACT = {"jotaro": 1, "joseph": 2, "abdul": 3, "kakyoin": 4, "polnareff": 5, "iggy": 6, "iggy2": 52}
+ITEM_CHOCOLATE = 417
+CE_VALENTINE, CE_HOTEL, CE_PRE_FINAL, CE_FUTURE = 19, 164, 84, 39
+CE_TALK = {86: "jotaro", 87: "kakyoin", 88: "joseph", 89: "abdul", 90: "polnareff", 91: "iggy"}
+CE_HUNGRY, CE_THIRSTY = 60, 59
+ME = "\\n[0]"
+
+# Short girl resources -> NEET resources
+CHARSETS = {
+    ("jojo9", 2): ("neet", 0), ("shujinko5", 5): ("neet", 1), ("shujinko4", 5): ("neet", 2),
+    ("jojo-bani", 5): ("neet", 3), ("bathing", 5): ("neet", 4), ("wasou", 5): ("neet", 5),
+    ("jojo-mirai", 6): ("neet", 6), ("syujinko-neardeath", 5): ("neet", 7),
+    ("shujinko-hidame", 5): ("neet2", 0), ("Ruber Soul Protag", 5): ("neet2", 1),
+    ("Ruber Soul Protag", 6): ("neet2", 2), ("jojo-kids", 6): ("neet2", 3),
+}
+FACES = {("jojo-orichara", 3): ("neet-face", 0), ("jojo-orichara2", 15): ("neet-face", 1)}
+PICTURES = {"lady-3": "lady-5", "shasin-kogarashoujo": "shasin-neetshoujo"}
+TEXT = {"headband": "hoodie strings"}
+FACE_WIDTH = 34                # characters per line when a face is shown
+F_NORMAL, F_SHADED, F_BLUSH, F_TEARY, F_PANIC, F_SMUG = range(6)
+
+
+# =============================================================== event DSL
+
+class Story(Cmds):
+    """Cmds plus helpers to write dialogue the way the game does."""
+
+    def box(self, first, lines):
+        self.add(10110, [], first)
+        for l in lines:
+            self.add(20110, [], l)
+
+    def say(self, who, *lines):
+        lines = list(lines)
+        while lines:
+            chunk, lines = lines[:3], lines[3:]
+            self.box(who + ":", chunk)
+
+    def me(self, *lines, face=None):
+        if face is not None:
+            # the face takes ~14 columns of the message box: re-wrap the text
+            self.face(face)
+            lines = textwrap.wrap(" ".join(l.strip() for l in lines), FACE_WIDTH)
+        self.say(ME, *lines)
+        if face is not None:
+            self.face(None)
+
+    def narr(self, *lines):
+        lines = list(lines)
+        while lines:
+            chunk, lines = lines[:4], lines[4:]
+            self.box(chunk[0], chunk[1:])
+
+    def face(self, idx):
+        if idx is None:
+            self.add(10130, [0, 0, 0], "")
+        else:
+            self.add(10130, [idx, 0, 0], "neet-face")
+
+    def fp(self, who, n=1):
+        self.var(VAR_FP[who], 1, 0, n)
+
+    def rand(self, var, lo, hi):
+        self.var(var, 0, 3, lo, hi)
+
+    def wait(self, tenths):
+        self.add(11410, [tenths])
+
+    def se(self, name):
+        self.add(11550, [100, 100, 50], name)
+
+    def if_actor(self, actor, has_else=False):
+        self._if([5, actor, 0, 0, 0], has_else)
+
+    def if_sw(self, sw, on=True, has_else=False):
+        self._if([0, sw, 0 if on else 1, 0, 0], has_else)
+
+
+# =============================================================== scenes
+
+def scene_appearance(c):
+    c.say("Abdul", "\"...Hm. Pale skin. Dark circles. A hoodie that",
+          "has clearly been slept in.\"")
+    c.say("Abdul", "\"Are you... sure this is how you look?\"")
+    c.add(10140, [0], "...Yes./It's a lifestyle choice.")
+    c.add(20140, [0], "...Yes.")
+    c.indent += 1
+    c.me("\"...Yes. Please stop looking at me.\"")
+    c.add(10)
+    c.indent -= 1
+    c.add(20140, [1], "It's a lifestyle choice.")
+    c.indent += 1
+    c.me("\"It's not a hoodie. It's a lifestyle.\"")
+    c.add(10)
+    c.indent -= 1
+    c.add(20141)
+    c.say("Abdul", "\"I see... Well. Every journey begins with a",
+          "single step.\\| Even one out of the bedroom.\"")
+
+
+# ---- banter (every other hotel night) ------------------------------------
+
+def banter_joseph(c):
+    c.say("Joseph", "\"So, kid. Before all this, when was the last",
+          "time you actually went outside?\"")
+    c.me("\"Does walking to the convenience store at",
+         "3 AM count?\"")
+    c.say("Joseph", "\"...No.\"")
+    c.me("\"Then...\\. two years?\\. Give or take.\"")
+    c.say("Joseph", "\"OH MY GOD!\"")
+    c.fp("joseph")
+
+
+def banter_polnareff(c):
+    c.say("Polnareff", "\"Mademoiselle! In France, a lady always makes",
+          "time for her appearance!\"")
+    c.me("\"I brushed my hair this week.\"")
+    c.say("Polnareff", "\"This WEEK?!\"")
+    c.me("\"...It was a big week.\"")
+    c.fp("polnareff")
+
+
+def banter_abdul(c):
+    c.say("Abdul", "\"Shall I read your fortune? The cards never",
+          "lie.\"")
+    c.narr("Abdul drew a card.")
+    c.say("Abdul", "\"...The Hermit.\\| Solitude... isolation...\"")
+    c.me("\"Yeah, that tracks.\"")
+    c.say("Abdul", "\"B-But reversed, it means coming out of one's",
+          "shell! See? It's upside down!\"")
+    c.me("\"You just turned it around.\"")
+    c.say("Abdul", "\"...The cards are a guide, not a law.\"")
+    c.fp("abdul")
+
+
+def banter_iggy(c):
+    c.narr("Iggy is sitting on your emergency bag of chips.")
+    c.me("\"Those are my emergency chips.\"")
+    c.say("Iggy", "\"*Crunch crunch crunch*\"")
+    c.me("\"...We're the same, you and me.\\| We just want",
+         "snacks and to be left alone.\"")
+    c.say("Iggy", "\"*Pffft*\"")
+    c.me("\"......Never mind.\"")
+    c.fp("iggy")
+
+
+def banter_waiter(c):
+    c.narr("At dinner, the waiter came to take your order.")
+    c.say("Waiter", "\"And for the young lady?\"")
+    c.me("\"I-I'll have the... um... the...\\. *hic*\"", face=F_PANIC)
+    c.me("\"(Why is ordering food the hardest battle of",
+         "this whole trip?)\"")
+    c.say("Joseph", "\"She'll have what I'm having!\"")
+    c.me("\"(Mr. Joestar... my hero...)\"")
+    c.fp("joseph")
+
+
+def banter_monologue(c):
+    c.me("\"(Day \\v[61] of the journey.)\"")
+    c.me("\"(I've talked to more people this month than",
+         "in the last three years combined.)\"")
+    c.me("\"(My social battery is at 2%.)\"")
+    c.me("\"(...But it's kind of nice.\\| Don't tell anyone.)\"", face=F_BLUSH)
+
+
+BANTER = [("joseph", banter_joseph), ("polnareff", banter_polnareff), ("abdul", banter_abdul),
+          ("iggy", banter_iggy), ("joseph", banter_waiter), (None, banter_monologue)]
+
+
+# ---- Jotaro route ----------------------------------------------------------
+
+def jotaro_1(c):
+    c.narr("You couldn't sleep. Your body is still on",
+           "NEET time.")
+    c.narr("You stepped out onto the balcony...", "someone was already there.")
+    c.say("Jotaro", "\"......\"")
+    c.me("\"Ah. S-sorry. I'll go back inside.\\| And die.\"", face=F_PANIC)
+    c.say("Jotaro", "\"...You don't have to leave.\"")
+    c.me("\"(He talked to me. What do I do.\\| Do I talk",
+         "back. Is that how this works.)\"")
+    c.me("\"S-So... you can't sleep either?\"")
+    c.say("Jotaro", "\"...Something like that.\"")
+    c.me("\"I usually go to bed at 7 AM.\\| ...Normal people",
+         "don't do that, huh.\"")
+    c.say("Jotaro", "\"Yare yare daze.\\| Don't ask me what normal",
+          "people do.\"")
+    c.narr("The two of you watched the city lights in silence.")
+    c.narr("It was the least awkward silence you had",
+           "experienced in years.")
+    c.fp("jotaro")
+
+
+def jotaro_2(c):
+    c.narr("At a street stall, you had been staring at the",
+           "menu for ten minutes.")
+    c.say("Vendor", "\"Hey, girl! You gonna order or what?\"")
+    c.me("\"I-I... uh...\\| (Abort. Abort mission.)\"", face=F_PANIC)
+    c.say("Jotaro", "\"Two of those. And a cola.\"")
+    c.me("\"......!\\| H-How did you know what I wanted?\"")
+    c.say("Jotaro", "\"You were staring at it like it owed you money.\"")
+    c.me("\"......Thanks, Jotaro.\"", face=F_BLUSH)
+    c.say("Jotaro", "\"...Next time, order it yourself.\"")
+    c.me("\"(He said 'next time'.)\"")
+    c.fp("jotaro")
+
+
+def jotaro_3(c):
+    c.narr("You tried doing push-ups behind the hotel.")
+    c.me("\"...O...ne......\"")
+    c.me("\"(I'm going to lie here forever. This is my",
+         "home now.)\"")
+    c.say("Jotaro", "\"...What are you doing?\"")
+    c.me("\"Training.\\| ...Don't look at me.\"", face=F_PANIC)
+    c.say("Jotaro", "\"You managed one.\"")
+    c.me("\"Half of one.\"")
+    c.say("Jotaro", "\"Half is more than zero.\\| ...You came on this",
+          "trip, didn't you? Most people would've stayed",
+          "in their room.\"")
+    c.me("\"......\"")
+    c.me("\"(Why does that make me want to cry.)\"", face=F_TEARY)
+    c.fp("jotaro")
+
+
+def jotaro_4(c):
+    c.narr("A gust of wind blew Jotaro's hat right into",
+           "your hands.")
+    c.me("\"Ah! Your hat!\"")
+    c.me("\"(...It's warm.)\"", face=F_BLUSH)
+    c.me("\"(Wait. Why did I think that.\\| Am I a creep.\\|",
+         "I'm a creep.)\"")
+    c.say("Jotaro", "\"...Give it back.\"")
+    c.me("\"Y-Yeah! Sorry! I didn't sniff it or anything!\"", face=F_PANIC)
+    c.say("Jotaro", "\"......\"")
+    c.me("\"......\"")
+    c.narr("Jotaro pulled his hat down over his eyes.")
+    c.me("\"(...Wait.\\| Is he... embarrassed?)\"", face=F_SMUG)
+    c.fp("jotaro")
+
+
+def jotaro_confession(c):
+    c.narr("The night before the final battle.")
+    c.me("\"Jotaro. I...\\| have to say something.\\| And then",
+         "probably throw up.\"", face=F_PANIC)
+    c.say("Jotaro", "\"......\"")
+    c.me("\"Before this trip, I hadn't left my room in two",
+         "years. I thought I was a waste of space.\"")
+    c.me("\"But you never treated me like one.\\| Not once.\"")
+    c.me("\"So, um...\\| I like you.\\| A lot.\\| That's it.\\| You",
+         "can laugh now.\"", face=F_BLUSH)
+    c.say("Jotaro", "\"......\"")
+    c.say("Jotaro", "\"...I'm not laughing.\"")
+    c.say("Jotaro", "\"Don't die tomorrow.\\| ...We'll talk after.\"")
+    c.narr("He pulled his hat down. You could still see",
+           "that his ears were red.")
+    c.me("\"(...I'm going to survive this.\\| I have a reason",
+         "now.)\"", face=F_TEARY)
+    c.fp("jotaro", 2)
+
+
+# ---- Kakyoin route ---------------------------------------------------------
+
+def kakyoin_1(c):
+    c.narr("You were playing your handheld console under",
+           "the blanket.")
+    c.say("Kakyoin", "\"...Is that a Game Boy? What are you playing?\"")
+    c.me("\"Ah! N-nothing! It's a dating sim!\\| No wait, it's",
+         "not! It's an RPG!\"", face=F_PANIC)
+    c.say("Kakyoin", "\"Heh. You don't need to hide it.\\| I'm a gamer",
+          "too, you know.\"")
+    c.me("\"......!\\| You?\"")
+    c.say("Kakyoin", "\"I was never good at making friends.\\| Games were",
+          "...easier.\"")
+    c.me("\"(He's... just like me.)\"")
+    c.say("Kakyoin", "\"Want to play a two-player game?\\| I won't go",
+          "easy on you.\"")
+    c.me("\"...Bring it on.\"", face=F_SMUG)
+    c.narr("You lost twenty-three times in a row.")
+    c.fp("kakyoin")
+
+
+def kakyoin_2(c):
+    c.narr("At dinner, Kakyoin was eating cherries.", "...Very strangely.")
+    c.say("Kakyoin", "\"Rero rero rero rero rero...\"")
+    c.me("\"(Okay. That's weird.\\| But I eat cereal with a",
+         "fork, so who am I to judge.)\"")
+    c.say("Kakyoin", "\"...Is something wrong?\"")
+    c.me("\"N-No! I just think it's cool that you do your",
+         "own thing.\"")
+    c.say("Kakyoin", "\"...Really? Most people think it's disgusting.\"")
+    c.me("\"Most people think I'm disgusting too.\\| We can",
+         "be disgusting together.\"")
+    c.say("Kakyoin", "\"...Pfft. Ahaha!\\| That's the nicest thing anyone",
+          "has said to me in a long time.\"")
+    c.fp("kakyoin")
+
+
+def kakyoin_3(c):
+    c.say("Kakyoin", "\"Can I tell you something?\\| Ever since I was",
+          "little, nobody could see Hierophant Green.\"")
+    c.say("Kakyoin", "\"I thought I'd never meet anyone who truly",
+          "understood me.\"")
+    c.me("\"...I stopped going outside because I was scared",
+         "people would look at me and see...\\| nothing",
+         "worth looking at.\"")
+    c.say("Kakyoin", "\"......\"")
+    c.say("Kakyoin", "\"Well, I see you.\\| Quite clearly, in fact.\"")
+    c.me("\"......!!\"", face=F_BLUSH)
+    c.me("\"(Critical hit.\\| It's super effective.)\"")
+    c.fp("kakyoin")
+
+
+def kakyoin_4(c):
+    c.say("Kakyoin", "\"When this is all over...\\| let's finish that game",
+          "together. The one we started in Singapore.\"")
+    c.me("\"The one where you keep stealing my power-ups?\"", face=F_SMUG)
+    c.say("Kakyoin", "\"That's called strategy.\"")
+    c.me("\"...Okay. It's a promise.\\| You can't die before",
+         "we beat the final boss.\"")
+    c.say("Kakyoin", "\"Heh.\\| Neither can you.\"")
+    c.fp("kakyoin")
+
+
+def kakyoin_confession(c):
+    c.narr("The night before the final battle.")
+    c.me("\"Kakyoin. Before tomorrow...\\| I need to tell you",
+         "something.\"", face=F_PANIC)
+    c.me("\"I used to think the only place I could be",
+         "happy was inside a game.\"")
+    c.me("\"But these last few weeks... talking to you...",
+         "it's been better than any game.\"")
+    c.me("\"I like you.\\| ...A lot.\\| Not as a player two.\\| As...",
+         "you know.\"", face=F_BLUSH)
+    c.say("Kakyoin", "\"......\"")
+    c.say("Kakyoin", "\"...You really don't know how to pick your",
+          "moments, do you?\"")
+    c.say("Kakyoin", "\"...I like you too.\"")
+    c.say("Kakyoin", "\"So let's both make it back.\\| We still have a",
+          "final boss to beat.\"")
+    c.me("\"...Yeah.\"", face=F_TEARY)
+    c.fp("kakyoin", 2)
+
+
+def nobody_confession(c):
+    c.narr("The night before the final battle.")
+    c.me("\"(Two years ago, I couldn't open my own door.)\"")
+    c.me("\"(Now I'm about to fight a vampire.)\"")
+    c.me("\"(...Whatever happens tomorrow, I'm not going",
+         "back to my room.\\| Not yet.)\"", face=F_SMUG)
+
+
+ROUTES = {
+    1: ("jotaro", [jotaro_1, jotaro_2, jotaro_3, jotaro_4], jotaro_confession),
+    2: ("kakyoin", [kakyoin_1, kakyoin_2, kakyoin_3, kakyoin_4], kakyoin_confession),
+}
+
+
+# ---- talks, hunger -------------------------------------------------------
+
+TALKS = {
+    "jotaro": lambda c: (c.say("Jotaro", "\"...You're staring.\""),
+                         c.me("\"I-I wasn't! I was looking at the wall behind",
+                              "you! It's a very interesting wall!\"", face=F_PANIC),
+                         c.say("Jotaro", "\"...Yare yare daze.\"")),
+    "kakyoin": lambda c: (c.say("Kakyoin", "\"Have you played the new F-MEGA? The racing",
+                                "game?\""),
+                          c.me("\"I've 100%'d it.\\| Twice.\"", face=F_SMUG),
+                          c.say("Kakyoin", "\"...Impressive.\\| You might actually be a",
+                                "worthy rival.\"")),
+    "joseph": lambda c: (c.say("Joseph", "\"Posture, kid! Stand up straight! You walk",
+                               "like a shrimp!\""),
+                         c.me("\"My spine has adapted to my gaming chair.\"")),
+    "abdul": lambda c: (c.say("Abdul", "\"You've been getting more sun lately.\\| Your",
+                              "skin is less... translucent.\""),
+                        c.me("\"...Thanks?\\| I think?\"")),
+    "polnareff": lambda c: (c.say("Polnareff", "\"Want me to teach you how to talk to boys?\""),
+                            c.me("\"Please no.\""),
+                            c.say("Polnareff", "\"Rule number one: Confidence!\""),
+                            c.me("\"Rule number one: I'm leaving.\"")),
+    "iggy": lambda c: (c.narr("Iggy is staring at you."),
+                       c.me("\"...What? You want my coffee gum?\\| Get in line.",
+                            "I owe everyone something.\"")),
+}
+
+
+def quip_hungry(c):
+    c.me("\"(I'd give anything for a cup of instant ramen",
+         "and my old mini-fridge right now...)\"")
+
+
+def quip_thirsty(c):
+    c.me("\"(Back home, I had forty energy drinks within",
+         "arm's reach. I took them for granted.)\"")
+
+
+# =============================================================== common events
+
+class Ids:
+    """New variables / switches, allocated after the last existing ones."""
+
+    def __init__(self, db):
+        self.db = db
+        self.vars = db.find("variables")
+        self.sws = db.find("switches")
+
+    def var(self, name):
+        vid = len(self.vars) + 1
+        ET.SubElement(ET.SubElement(self.vars, "Variable", id=f"{vid:04d}"), "name").text = name
+        return vid
+
+
+def ce_confession(V):
+    c = Story()
+    c.comment("NEET: confession to whoever has more Friendship Points")
+    pick_target(c, V)
+    for tgt, (who, _, scene) in ROUTES.items():
+        c.if_var(V["target"], 0, tgt)
+        scene(c)
+        c.var(V["confessed"], 0, 0, tgt)
+        c.end_if()
+    c.if_var(V["target"], 0, 0)
+    nobody_confession(c)
+    c.var(V["confessed"], 0, 0, 3)
+    c.end_if()
+    return c.list
+
+
+def pick_target(c, V):
+    """target = 1 Jotaro / 2 Kakyoin (in party, more FP) / 0 none."""
+    c.var(V["target"], 0, 0, 0)
+    c.if_actor(ACT["jotaro"])
+    c.var(V["target"], 0, 0, 1)
+    c.end_if()
+    c.if_actor(ACT["kakyoin"])
+    c.if_var(V["target"], 0, 1, has_else=True)
+    c.if_var(VAR_FP["kakyoin"], 3, VAR_FP["jotaro"], is_var=True)
+    c.var(V["target"], 0, 0, 2)
+    c.end_if()
+    c.else_()
+    c.var(V["target"], 0, 0, 2)
+    c.end_if()
+    c.end_if()
+
+
+def ce_night(V, ce_confess):
+    c = Story()
+    c.comment("NEET: one scene per hotel night (romance on odd nights)")
+    c.if_var(VAR_LOOK, 0, NEET)
+    c.var(V["nights"], 1, 0, 1)
+    c.var(V["done"], 0, 0, 0)
+    # final night: confession
+    c.var(V["tmp"], 0, 0, 0)
+    c.if_sw(SW_FOUND_MANOR)
+    c.var(V["tmp"], 0, 0, 1)
+    c.end_if()
+    c.if_sw(SW_NEAR_MANOR)
+    c.var(V["tmp"], 0, 0, 1)
+    c.end_if()
+    c.if_var(V["tmp"], 0, 1)
+    c.if_var(V["confessed"], 0, 0)
+    c.call_ce(ce_confess)
+    c.var(V["done"], 0, 0, 1)
+    c.end_if()
+    c.end_if()
+    # romance on odd nights
+    c.if_var(V["done"], 0, 0)
+    c.var(V["tmp"], 0, 1, V["nights"])
+    c.var(V["tmp"], 5, 0, 2)
+    c.if_var(V["tmp"], 0, 1)
+    pick_target(c, V)
+    for tgt, (who, scenes, _) in ROUTES.items():
+        stage = V[f"{who}_stage"]
+        c.if_var(V["target"], 0, tgt)
+        for i, scene in enumerate(scenes):
+            c.if_var(stage, 0, i)
+            c.if_var(V["done"], 0, 0)
+            scene(c)
+            c.var(stage, 1, 0, 1)
+            c.var(V["done"], 0, 0, 1)
+            c.end_if()
+            c.end_if()
+        c.end_if()
+    c.end_if()
+    c.end_if()
+    # otherwise: banter, cycling through the list
+    c.if_var(V["done"], 0, 0)
+    for i, (who, scene) in enumerate(BANTER):
+        c.if_var(V["banter"], 0, i)
+        if who:
+            c.if_actor(ACT[who], has_else=True)
+            scene(c)
+            c.else_()
+            banter_monologue(c)
+            c.end_if()
+        else:
+            scene(c)
+        c.end_if()
+    c.var(V["banter"], 1, 0, 1)
+    c.var(V["banter"], 5, 0, len(BANTER))
+    c.end_if()
+    c.end_if()
+    return c.list
+
+
+def ce_valentine(V, item_iggy, head, tail):
+    c = Story()
+    c.comment("NEET: Valentine (replaces the original for her)")
+    for code, params, string in head:
+        c.add(code, params, string)
+    pick_target(c, V)
+
+    def hand_over(who, item=ITEM_CHOCOLATE, name="Chocolate"):
+        c.add(10320, [1, 0, item, 0, 1])
+        c.se("Item1")
+        c.narr(f"Handed over the {name}!")
+
+    for who, act, lines in (
+        ("joseph", ACT["joseph"], [("me", "\"H-Here. It's store-bought. Obligation",
+                                    "chocolate. Don't read into it.\""),
+                                   ("Joseph", "\"Ho ho! Nobody's given me one of these",
+                                    "in years! Thank you, kid!\"")]),
+        ("abdul", ACT["abdul"], [("me", "\"Mr. Abdul... thanks for not reading my",
+                                  "fortune again.\""),
+                                 ("Abdul", "\"Ha!\\| The cards and I are grateful too.\"")]),
+        ("polnareff", ACT["polnareff"], [("me", "\"Obligation chocolate.\""),
+                                         ("Polnareff", "\"Mon dieu! Is this... a love",
+                                          "confession?!\""),
+                                         ("me", "\"It says OBLIGATION on the box.\""),
+                                         ("Polnareff", "\"...Merci anyway.\"")]),
+    ):
+        c.if_actor(act)
+        c.me(*lines[0][1:])
+        hand_over(who)
+        for spk, *ls in lines[1:]:
+            c.me(*ls) if spk == "me" else c.say(spk, *ls)
+        c.fp(who)
+        c.end_if()
+
+    # Jotaro / Kakyoin: special one for the target, obligation for the other
+    for tgt, who, special, plain in (
+        (1, "jotaro",
+         [("me", "\"Jotaro... t-this one's different.\\| It's not",
+           "obligation chocolate.\""),
+          ("me", "\"I made it myself.\\| It's shaped like a potato.\\|",
+           "It might BE a potato.\""),
+          ("narr", "Jotaro ate it in one bite."),
+          ("Jotaro", "\"...It's not bad.\""),
+          ("me", "\"(NOT BAD. He said NOT BAD.\\| I'm framing this",
+           "moment.)\"")],
+         [("me", "\"H-Here. Obligation chocolate.\""), ("Jotaro", "\"...Thanks.\"")]),
+        (2, "kakyoin",
+         [("me", "\"Kakyoin...\\| this one is... um, not obligation",
+           "chocolate.\""),
+          ("me", "\"I followed a video.\\| It still came out looking",
+           "like a cursed object.\""),
+          ("Kakyoin", "\"...It's shaped like a cherry.\""),
+          ("me", "\"You noticed!\""),
+          ("Kakyoin", "\"Rero rero...\\| Just kidding.\\| Thank you. I'll",
+           "treasure it.\"")],
+         [("me", "\"H-Here. Obligation chocolate.\""), ("Kakyoin", "\"Oh! Thank you!\"")]),
+    ):
+        c.if_actor(ACT[who])
+        c.if_var(V["target"], 0, tgt, has_else=True)
+        for k, (spk, *ls) in enumerate(special):
+            if k == 0:
+                c.me(*ls, face=F_BLUSH)
+                hand_over(who)
+            elif spk == "me":
+                c.me(*ls)
+            elif spk == "narr":
+                c.narr(*ls)
+            else:
+                c.say(spk, *ls)
+        c.fp(who, 2)
+        c.else_()
+        c.me(*plain[0][1:])
+        hand_over(who)
+        c.say(plain[1][0], *plain[1][1:])
+        c.fp(who)
+        c.end_if()
+        c.end_if()
+
+    for act in (ACT["iggy"], ACT["iggy2"]):
+        c.if_actor(act)
+        c.me("\"Iggy. Here. Coffee gum. We losers have to stick",
+             "together.\"")
+        hand_over("iggy", item_iggy, "Coffee Gum")
+        c.say("Iggy", "\" *Chomp!\\. Munch munch munch* \"")
+        c.fp("iggy")
+        c.end_if()
+    for code, params, string in tail:
+        c.add(code, params, string)
+    return c.list
+
+
+def ce_future(V):
+    c = Story()
+    c.comment("NEET: epilogue (replaces the protagonist's 'Future' lines)")
+    c.narr("As for me...\\|", "I started going outside.\\| Most days, anyway.")
+    c.narr("I even got a part-time job at a game shop.",
+           "I only hide in the stockroom twice a shift now.")
+    c.if_var(V["confessed"], 0, 1)
+    c.narr("And sometimes, a tall guy in a school cap comes",
+           "by right before closing. He never buys anything.",
+           "He just walks me home.")
+    c.end_if()
+    c.if_var(V["confessed"], 0, 2)
+    c.if_sw(SW_KAKYOIN_DEAD, True, has_else=True)
+    c.narr("...I finished our game.\\| I beat the final boss on",
+           "my own. I think he'd have been proud...",
+           "even though I used all the power-ups.")
+    c.else_()
+    c.narr("And every Saturday, Kakyoin comes over.\\| We still",
+           "haven't beaten that final boss.",
+           "...I don't think either of us is in a hurry.")
+    c.end_if()
+    c.end_if()
+    c.if_var(V["confessed"], 4, 1)
+    c.narr("I still don't have many friends.\\| But I have five",
+           "of them now, and a dog who hates me.",
+           "That's more than enough.")
+    c.end_if()
+    return c.list
+
+
+# =============================================================== patch helpers
+
+def cmd_tuple(e):
+    return (int(e.findtext("code")), int(e.findtext("indent")), e.findtext("string") or "",
+            [int(x) for x in (e.findtext("parameters") or "").split()])
+
+
+def make_cmd(code, indent, string, params):
+    e = ET.Element("EventCommand")
+    ET.SubElement(e, "code").text = str(code)
+    ET.SubElement(e, "indent").text = str(indent)
+    ET.SubElement(e, "string").text = string or None
+    ET.SubElement(e, "parameters").text = " ".join(map(str, params)) or None
+    return e
+
+
+def set_commands(parent, tuples):
+    ec = parent.find("event_commands")
+    for e in list(ec):
+        ec.remove(e)
+    for t in tuples:
+        ec.append(make_cmd(*t))
+
+
+def shifted(cmds, by):
+    return [(c, i + by, s, p) for c, i, s, p in cmds]
+
+
+def map_move_route(params):
+    """Rewrite 'change graphic' (34) in a Set Move Route parameter list."""
+    out, i = params[:4], 4
+    changed = False
+    try:
+        while i < len(params):
+            code = params[i]
+            if code in (32, 33):
+                out += params[i:i + 2]; i += 2
+            elif code == 34:
+                n = params[i + 1]
+                name = "".join(chr(x) for x in params[i + 2:i + 2 + n])
+                idx = params[i + 2 + n]
+                new = CHARSETS.get((name, idx))
+                if new:
+                    name, idx = new
+                    changed = True
+                out += [34, len(name)] + [ord(ch) for ch in name] + [idx]
+                i += 3 + n
+            elif code == 35:
+                n = params[i + 1]
+                out += params[i:i + 2 + n + 3]; i += 5 + n
+            else:
+                out.append(code); i += 1
+    except IndexError:
+        return params, False
+    return out, changed
+
+
+def map_command(code, indent, string, params):
+    """Swap Short-girl resources for NEET ones in one command."""
+    if code == 10630 and (string, params[1]) in CHARSETS:
+        string, params[1] = CHARSETS[(string, params[1])]
+    elif code == 10640 and (string, params[1]) in FACES:
+        string, params[1] = FACES[(string, params[1])]
+    elif code == 10130 and (string, params[0]) in FACES:
+        string, params[0] = FACES[(string, params[0])]
+    elif code == 11110 and string in PICTURES:
+        string = PICTURES[string]
+    elif code == 11330:
+        params, _ = map_move_route(params)
+    elif code == 10220 and params[1] <= VAR_LOOK <= params[2] and params[4] == 0 and params[5] == SRC_LOOK:
+        params[5] = NEET
+    elif code in (10110, 20110):
+        for a, b in TEXT.items():
+            string = string.replace(a, b)
+    return (code, indent, string, params)
+
+
+def clone_look_blocks(cmds):
+    """After every 'if var28 == 3' block (no else), add the same block for 5."""
+    out, i, n = [], 0, 0
+    while i < len(cmds):
+        code, ind, s, p = cmds[i]
+        out.append(cmds[i])
+        if code == 12010 and p[:4] == [1, VAR_LOOK, 0, SRC_LOOK] and len(p) > 5 and p[5] == 0:
+            j = i + 1
+            while not (cmds[j][0] == 22011 and cmds[j][1] == ind):
+                j += 1
+            body = cmds[i + 1:j]
+            out += body + [cmds[j]]
+            out.append((12010, ind, "", [1, VAR_LOOK, 0, NEET, 0, 0]))
+            out += [map_command(c, d, st, list(pp)) for c, d, st, pp in body]
+            out.append((22011, ind, "", []))
+            i = j + 1
+            n += 1
+            continue
+        i += 1
+    return out, n
+
+
+def patch_selection(cmds):
+    """Girl branch: Average/Distinctive/Short/More... -> Chubby/Shut-in."""
+    out, i, n = list(cmds), 0, 0
+    while i < len(out):
+        code, ind, s, p = out[i]
+        if code == 10140 and s == "Average/Distinctive/Short/Chubby" and is_girl_branch(out, i):
+            # locate cases at this indent
+            cases, j = {}, i + 1
+            while not (out[j][0] == 20141 and out[j][1] == ind):
+                if out[j][0] == 20140 and out[j][1] == ind:
+                    cases[out[j][3][0]] = j
+                j += 1
+            end = j
+            short = out[cases[2] + 1:cases[3]]
+            chubby = out[cases[3] + 1:end]                       # ends with "10"
+            body = [t for t in short[:-1] if not (t[0] == 10210 and t[3][1] == SW_SHORT)]
+            neet = [map_command(c, d, st, list(pp)) for c, d, st, pp in body]
+            # Abdul reacts right after her picture shows; the protagonist's
+            # message face is cleared for his lines and restored afterwards.
+            pic = next((k for k, t in enumerate(neet) if t[0] == 11110), len(neet) - 1)
+            d = neet[pic][1]
+            faces = [t for t in neet if t[0] == 10130]
+            sc = Story()
+            sc.face(None)
+            scene_appearance(sc)
+            if faces:
+                sc.add(10130, faces[-1][3], faces[-1][2])
+            neet = neet[:pic + 1] + shifted(sc.list, d) + neet[pic + 1:]
+            new_case = [
+                (20140, ind, "More...", [3]),
+                (10140, ind + 1, "Chubby/Shut-in", [0]),
+                (20140, ind + 1, "Chubby", [0]),
+            ] + shifted(chubby[:-1], 1) + [
+                (10, ind + 2, "", []),
+                (20140, ind + 1, "Shut-in", [1]),
+            ] + shifted(neet, 1) + [
+                (10, ind + 2, "", []),
+                (20141, ind + 1, "", []),
+                (10, ind + 1, "", []),
+            ]
+            out[i] = (code, ind, "Average/Distinctive/Short/More...", p)
+            out = out[:cases[3]] + new_case + out[end:]
+            n += 1
+        i += 1
+    return out, n
+
+
+def is_girl_branch(cmds, i):
+    for k in range(i - 1, -1, -1):
+        c, _, _, p = cmds[k]
+        if c == 10210 and p[1] == SW_FEMALE:
+            return p[3] == 0
+    return False
+
+
+def wrap_for_neet(cmds, new_cmds, roll_var=None):
+    """if (NEET [and roll == 0]) { new } else { original }"""
+    pre = []
+    if roll_var:
+        pre = [(10220, 0, "", [0, roll_var, roll_var, 0, 0, 1, 0]),
+               (12010, 0, "", [1, VAR_LOOK, 0, NEET, 0, 0]),
+               (10220, 1, "", [0, roll_var, roll_var, 0, 3, 0, 2]),
+               (10, 1, "", []), (22011, 0, "", []),
+               (12010, 0, "", [1, roll_var, 0, 0, 0, 1])]
+    else:
+        pre = [(12010, 0, "", [1, VAR_LOOK, 0, NEET, 0, 1])]
+    return pre + shifted(new_cmds, 1) + [(10, 1, "", []), (22010, 0, "", [])] + \
+        shifted(cmds, 1) + [(10, 1, "", []), (22011, 0, "", [])]
+
+
+def append_neet(cmds, new_cmds, roll_var):
+    c = Story()
+    c.if_var(VAR_LOOK, 0, NEET)
+    c.rand(roll_var, 0, 2)
+    c.if_var(roll_var, 0, 0)
+    base = c.indent
+    c.list += shifted(new_cmds, base)
+    c.end_if()
+    c.end_if()
+    return cmds + c.list
+
+
+def story_cmds(fn):
+    c = Story()
+    fn(c)
+    return c.list
+
+
+# =============================================================== main patch
+
+def patch_db(db, stats):
+    ids = Ids(db)
+    V = {k: ids.var(f"NEET {k}") for k in
+         ("nights", "done", "tmp", "target", "confessed", "banter", "roll",
+          "jotaro_stage", "kakyoin_stage")}
+    ces = db.find("commonevents")
+    by_id = {int(c.get("id")): c for c in ces}
+
+    ce_conf = add_common_event(ces, "NEET Confession", 5, None, ce_confession(V))
+    ce_n = add_common_event(ces, "NEET Night", 5, None, ce_night(V, ce_conf))
+
+    # hotel stay: run before the "Experience" part (first Play BGM "Inn1")
+    hotel = [cmd_tuple(e) for e in by_id[CE_HOTEL].find("event_commands")]
+    k = next(i for i, c in enumerate(hotel) if c[0] == 11510 and c[1] == 0)
+    hotel = hotel[:k] + [(12330, 0, "", [0, ce_n, 0])] + hotel[k:]
+    set_commands(by_id[CE_HOTEL], hotel)
+
+    # final battle menu: confession if it never happened
+    pre = [cmd_tuple(e) for e in by_id[CE_PRE_FINAL].find("event_commands")]
+    c = Story()
+    c.if_var(VAR_LOOK, 0, NEET)
+    c.if_var(V["confessed"], 0, 0)
+    c.call_ce(ce_conf)
+    c.end_if()
+    c.end_if()
+    set_commands(by_id[CE_PRE_FINAL], c.list + pre)
+
+    # valentine
+    val = [cmd_tuple(e) for e in by_id[CE_VALENTINE].find("event_commands")]
+    head = [(c[0], c[3], c[2]) for c in val[:3]]
+    tail = [(c[0], c[3], c[2]) for c in val[-3:]]
+    gum = next(int(i.get("id")) for i in db.find("items") if i.findtext("name") == "Coffee Gum")
+    neet_val = add_common_event(ces, "NEET Valentine", 5, None, ce_valentine(V, gum, head, tail))
+    set_commands(by_id[CE_VALENTINE], wrap_for_neet(val, [(12330, 0, "", [0, neet_val, 0])]))
+
+    # epilogue
+    fut = [cmd_tuple(e) for e in by_id[CE_FUTURE].find("event_commands")]
+    neet_fut = add_common_event(ces, "NEET Future", 5, None, ce_future(V))
+    set_commands(by_id[CE_FUTURE], wrap_for_neet(fut, [(12330, 0, "", [0, neet_fut, 0])]))
+
+    # talks: 1 in 3 chance of a NEET chat instead
+    for ce_id, who in CE_TALK.items():
+        orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
+        set_commands(by_id[ce_id], wrap_for_neet(orig, story_cmds(TALKS[who]), V["roll"]))
+
+    for ce_id, quip in ((CE_HUNGRY, quip_hungry), (CE_THIRSTY, quip_thirsty)):
+        orig = [cmd_tuple(e) for e in by_id[ce_id].find("event_commands")]
+        set_commands(by_id[ce_id], append_neet(orig, story_cmds(quip), V["roll"]))
+
+    # look blocks inside the database (common events, troops)
+    for lst in db.iter("event_commands"):
+        parent_cmds = [cmd_tuple(e) for e in lst]
+        new, n = clone_look_blocks(parent_cmds)
+        if n:
+            for e in list(lst):
+                lst.remove(e)
+            for t in new:
+                lst.append(make_cmd(*t))
+            stats["blocks"] += n
+    stats["vars"] = f"{min(V.values())}-{max(V.values())}"
+    stats["common events"] = f"{ce_conf}-{neet_fut}"
+
+
+def patch_map(root, stats):
+    changed = False
+    for lst in root.iter("event_commands"):
+        cmds = [cmd_tuple(e) for e in lst]
+        new, n1 = clone_look_blocks(cmds)
+        new, n2 = patch_selection(new)
+        if n1 or n2:
+            for e in list(lst):
+                lst.remove(e)
+            for t in new:
+                lst.append(make_cmd(*t))
+            stats["blocks"] += n1
+            stats["menus"] += n2
+            changed = True
+    return changed
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("game")
+    ap.add_argument("--lcf2xml", required=True)
+    a = ap.parse_args()
+    stats = {"blocks": 0, "menus": 0, "maps": 0}
+    with tempfile.TemporaryDirectory() as tmp:
+        def conv(path):
+            subprocess.run([a.lcf2xml, path], cwd=tmp, check=True, capture_output=True)
+
+        conv(os.path.join(a.game, "RPG_RT.ldb"))
+        edb = os.path.join(tmp, "RPG_RT.edb")
+        tree = ET.parse(edb)
+        patch_db(tree.getroot()[0], stats)
+        tree.write(edb, encoding="utf-8", xml_declaration=True)
+        conv(edb)
+        shutil.copy(os.path.join(tmp, "RPG_RT.ldb"), os.path.join(a.game, "RPG_RT.ldb"))
+
+        for lmu in sorted(glob.glob(os.path.join(a.game, "Map*.lmu"))):
+            conv(lmu)
+            emu = os.path.join(tmp, os.path.basename(lmu)[:-4] + ".emu")
+            tree = ET.parse(emu)
+            if patch_map(tree.getroot(), stats):
+                tree.write(emu, encoding="utf-8", xml_declaration=True)
+                conv(emu)
+                shutil.copy(emu[:-4] + ".lmu", lmu)
+                stats["maps"] += 1
+            os.remove(emu)
+    print(stats)
+
+
+if __name__ == "__main__":
+    main()
