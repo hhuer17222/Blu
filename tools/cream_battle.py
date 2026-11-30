@@ -25,14 +25,16 @@ What this adds (run after cream_mod.py, it looks Cream's skills up by name):
     (the sphere chases snipers out of reach, drinks the sea around a drowning
     user, eats every mirror, two blind voids duel, time stop can't touch the
     void...), every few turns or once when the user is badly hurt.
-  * Finishers: 20 secondary villains don't just faint. At 20% HP, Cream
-    ends them -- split, swallowed or erased.
+  * Finishers: 20 secondary villains don't just faint. When the battle is won
+    and the Cream user is in the party, Cream ends them -- split, swallowed or
+    erased -- right after the fight (in the map event that started it).
 None of this moves the Void: only the player's choices at key story moments
 do (see cream_mod.py).
 
 Usage: python3 tools/cream_battle.py GAME_DIR --lcf2xml path/to/lcf2xml
 """
 import argparse
+import glob
 import math
 import copy
 import os
@@ -44,7 +46,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image, ImageDraw
 
 from neet_assets import KEY, save_indexed, open_keyed, normalise_key
-from neet_mod import Story, make_cmd, troop_page
+from neet_mod import Story, make_cmd, troop_page, cmd_tuple, shifted
 from cream_mod import GATE, CREAM
 
 FX = "cream-fx"
@@ -335,8 +337,8 @@ V = {}     # Cream variables (void, tmp, tmp2, count)
 #     the water, in mirrors, in the fog, two blind voids...) trigger what
 #     Cream would actually do there -- every few turns, or once when the user
 #     is badly hurt.
-#   * finishers: secondary villains don't just faint. When one drops to 20%
-#     HP, Cream ends them: split, swallowed, erased. Void +3.
+#   * finishers: secondary villains don't just faint. Once the battle is won,
+#     Cream ends them: split, swallowed, erased (a map scene after the fight).
 # Lines must fit the battle message box (no faces): <= 50 chars.
 
 def page(page_id, cmds, turn=None, enemy_hp=None, actor_hp=None):
@@ -589,16 +591,16 @@ SITUATIONS = [
 # ---- finishers -----------------------------------------------------------------
 
 def finisher(idx, anim, *lines, extra=(), say=None):
+    """Map scene played right after the battle is won (see patch_maps)."""
     def fn(c):
         c.se("Darkness1")
+        c.add(11040, [*BLACK, 31, 4, 1])
         c.narr(*lines[:4])
         if lines[4:]:
             c.narr(*lines[4:])
-        c.anim(anim, idx)
+        c.se("gaon")
         c.flash(RED, 31, 6)
-        c.kill(idx)
-        for i in extra:
-            c.kill(i)
+        c.shake(6, 6)
         if say:
             c.me(say)
     return fn
@@ -822,8 +824,7 @@ def patch_db(db, stats):
         pages.append(switch_page(len(pages) + 1, SW["scatter"], scatter(tid in bosses)))
         pages.append(switch_page(len(pages) + 1, SW["offering"], offering()))
         mine = [(cond, fn, once) for ids, cond, fn, once in SITUATIONS if tid in ids]
-        fins = [(idx, fn) for ids, idx, fn in FINISHERS if tid in ids]
-        if not (mine or fins):
+        if not mine:
             continue
         reset = B()
         for k in ("once_a", "once_b"):
@@ -832,9 +833,46 @@ def patch_db(db, stats):
         for cond, fn, once in mine:
             add(gated(fn, once), **cond)
             stats["situations"] = stats.get("situations", 0) + 1
-        for idx, fn in fins:
-            add(gated(fn), enemy_hp=(idx, 1, 20))
-            stats["finishers"] = stats.get("finishers", 0) + 1
+
+
+def patch_maps(root, stats):
+    """After every won battle against a FINISHERS troop: the finisher scene."""
+    scenes = {tid: fn for ids, _, fn in FINISHERS for tid in ids}
+    changed = False
+    for lst in root.iter("event_commands"):
+        cmds = [cmd_tuple(e) for e in lst]
+        out, n = [], 0
+        for i, (code, ind, st, p) in enumerate(cmds):
+            out.append(cmds[i])
+            where = None
+            if code == 10710 and len(p) > 1 and p[0] == 0 and p[1] in scenes:
+                branches = len(p) > 4 and (p[3] == 2 or p[4] == 1)
+                if not branches:
+                    where = (ind, p[1])
+            elif code == 20710:
+                k = i - 1
+                while k >= 0 and not (cmds[k][0] == 10710 and cmds[k][1] == ind):
+                    k -= 1
+                if k >= 0 and cmds[k][3][0] == 0 and cmds[k][3][1] in scenes:
+                    where = (ind + 1, cmds[k][3][1])
+            if where:
+                at, tid = where
+                c = B()
+                c.if_var(GATE[0], 0, GATE[1])
+                c.if_in_party(CREAM)
+                scenes[tid](c)
+                c.end_if()
+                c.end_if()
+                out += shifted(c.list, at)
+                n += 1
+        if n:
+            for e in list(lst):
+                lst.remove(e)
+            for t in out:
+                lst.append(make_cmd(*t))
+            stats["finishers"] = stats.get("finishers", 0) + n
+            changed = True
+    return changed
 
 
 def main():
@@ -854,6 +892,15 @@ def main():
         tree.write(edb, encoding="utf-8", xml_declaration=True)
         conv(edb)
         shutil.copy(os.path.join(tmp, "RPG_RT.ldb"), os.path.join(a.game, "RPG_RT.ldb"))
+        for lmu in sorted(glob.glob(os.path.join(a.game, "Map*.lmu"))):
+            conv(lmu)
+            emu = os.path.join(tmp, os.path.basename(lmu)[:-4] + ".emu")
+            tree = ET.parse(emu)
+            if patch_maps(tree.getroot(), stats):
+                tree.write(emu, encoding="utf-8", xml_declaration=True)
+                conv(emu)
+                shutil.copy(emu[:-4] + ".lmu", lmu)
+            os.remove(emu)
     print(stats)
 
 

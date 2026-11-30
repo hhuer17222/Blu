@@ -141,8 +141,10 @@ só sem o painel.
     ele a 40% de HP, o Cream come as paredes até a luz do sol entrar.
   - DIO: o tempo para, mas dentro do vazio não há tempo; o Cream continua rolando.
   - Death 13 e Lovers: o Cream não pode agir (sonho, cérebro).
-- **Finalizações** (20 vilões secundários): ao chegar a 20% de HP, o
-  inimigo não desmaia. O Cream parte, engole ou apaga o vilão.
+- **Finalizações** (20 vilões secundários): se o usuário do Cream estiver no
+  grupo, ao **vencer a luta** o vilão não só desmaia. Logo depois da batalha,
+  no evento do mapa, o Cream parte, engole ou apaga o vilão. Não depende de HP
+  nem de escolha.
   Alguns exemplos:
   - J. Geil: sobram só as mãos.
   - Rubber Soul: apagado da cintura para baixo.
