@@ -50,13 +50,22 @@ RG_ANIMS = {247, 293, 336, 348, 349, 392}
 GRAPHICS = {("jojo-orisuta01", 0): ("jojo-stand4", 0)}   # the game's own Cream sprite
 PICTURES = {"RedGarland": "Cream", "RedGarland2ENG": "Cream2ENG"}
 TEXT = [
+    ("Red Garland extended its arms and held down the ", "Cream opened its maw and swallowed the "),
+    ("slime with its entire body!", "slime whole into the void!"),
+    ("punch to the face from my Red Garland!", "bite out of his face from my Cream!"),
+    ("Red Garland's hands", "Cream's maw"),
+    ("Red Burst", "Void Burst"), ("Red Gleam", "Void Gleam"), ("Red Gale", "Void Gale"),
     ("Smash this 'destiny' to bits!", "Erase this 'destiny' from existence!"),
     ("Smash them to bits!", "Erase them from existence!"),
     ("Red Garland Requiem", "Cream: Event Horizon"),
     ("Red Garland", "Cream"),
     ("R.G.R.", "Void"),
+    ("My Garland", "My Cream"),
 ]
-SKILL_NAMES = [   # (part of Red Garland skill name, Cream name, description)
+SKILL_NAMES = [   # (part of Red Garland skill name, Cream name, description or None = keep)
+    ("Red Burst", "Void Burst", None),
+    ("Red Gleam", "Void Gleam", None),
+    ("Red Gale", "Void Gale", "Erases the air around one enemy. (M)"),
     ("Requiem", "Event Horizon", "Effects are unclear. (S)"),
     ("Red Garland 3", "Cream III", "Erases the enemy's guard completely. (S)"),
     ("Red Garland 2", "Cream II", "Erases part of the enemy. Lowers DEF. (S)"),
@@ -65,7 +74,7 @@ SKILL_NAMES = [   # (part of Red Garland skill name, Cream name, description)
     ("Mach Rush", "Devour", "Drags the enemy into the void. (S)"),
     ("Berserk Rush", "Annihilate", "Erases the enemy without mercy. (S)"),
     ("Crusher Volley", "Spit Out", "Hurls what the void swallowed. (M)"),
-    ("Rush Attack", "Void Charge", "Charges from inside the void. +Fear (M)"),
+    ("Rush Attack", "Void Charge", "Strikes from inside the void, anywhere. +Fear (L)"),
 ]
 GATE = (VAR_PROTAG, CREAM)        # "the protagonist is the Cream user"
 
@@ -81,12 +90,17 @@ TUNING = {   # Cream skill name -> overrides
     "Cream II": dict(ignore_defense=True, states={ST_FEAR, ST_WEAK}, attrs={ATTR_SHORT}),
     "Cream III": dict(ignore_defense=True, states={ST_FEAR, ST_WEAK, ST_BLEED}, attrs={ATTR_SHORT}),
     "Devour": dict(absorb=True, power=55, states=set(), attrs={ATTR_SHORT}),
-    "Annihilate": dict(ignore_defense=True, power=150, states={ST_BLEED}, attrs={ATTR_SHORT}),
+    "Annihilate": dict(ignore_defense=True, power=130, states={ST_BLEED}, attrs={ATTR_SHORT}),
     "Spit Out": dict(attrs={ATTR_MIDDLE, ATTR_PHYSICAL}),
     "Void Charge": dict(attrs={ATTR_LONG}, states={ST_FEAR}),
-    "Event Horizon": dict(scope=1),                     # every enemy
+    # the other Requiems hit one enemy; Cream's erases every enemy, so no K.O.
+    "Event Horizon": dict(scope=1, power=60, states={ST_FEAR, ST_WEAK, ST_BLEED}),
 }
 INTO_VOID_LEVEL = 12
+RIDE_SKILL, RIDE_LEVEL = 612, 5   # the game's "Ride" (Howlin' Wolf, Wildhearts)
+STAT_BLEND = 36                   # Hino, short-range Special: Cream = Power + Special
+DEF_FACTOR = 0.85                 # erasing everything leaves the user exposed
+DEFAULT_NAME = "Utsuro"           # "hollow"
 
 
 # =============================================================== cloning
@@ -96,6 +110,8 @@ class Mapper:
         self.skills = skill_map
 
     def text(self, s):
+        if s.startswith('"WOOOO'):                    # the Stand's battle cry: Cream is silent
+            return '".........."'
         for a, b in TEXT:
             s = s.replace(a, b)
         return s
@@ -258,7 +274,10 @@ def add_skills(db):
         for part, new, desc in SKILL_NAMES:
             if part in name:
                 e.find("name").text = new + name.split(part, 1)[1]
-                e.find("description").text = desc
+                if desc:
+                    e.find("description").text = desc
+                else:
+                    e.find("description").text = Mapper({}).text(src.findtext("description") or "")
                 break
         else:
             e.find("name").text = "Void " + name
@@ -347,8 +366,18 @@ def add_actor(db, skill_map, into_void=None):
         actors.append(blank)
     a = copy.deepcopy(src)
     a.set("id", f"{CREAM:04d}")
-    a.find("name").text = "Cream User"
+    a.find("name").text = DEFAULT_NAME
     a.find("title").text = "(S)/Void"
+    blend = [x for x in actors if int(x.get("id")) == STAT_BLEND][0]
+    pa, pb = a.find("parameters")[0], blend.find("parameters")[0]
+    for tag in ("maxsp", "attack", "spirit", "agility", "defense"):
+        va = [int(v) for v in (pa.findtext(tag) or "").split()]
+        vb = [int(v) for v in (pb.findtext(tag) or "").split()]
+        if va and len(va) == len(vb):
+            mixed = [(x + y) // 2 for x, y in zip(va, vb)]
+            if tag == "defense":
+                mixed = [max(1, int(v * DEF_FACTOR)) for v in mixed]
+            pa.find(tag).text = " ".join(map(str, mixed))
     for l in a.find("skills"):
         sid = int(l.findtext("skill_id"))
         l.find("skill_id").text = str(skill_map.get(sid, sid))
@@ -357,7 +386,10 @@ def add_actor(db, skill_map, into_void=None):
         learn = copy.deepcopy(lst[0])
         learn.find("level").text = str(INTO_VOID_LEVEL)
         learn.find("skill_id").text = str(into_void)
-        items = sorted(list(lst) + [learn], key=lambda l: int(l.findtext("level")))
+        ride = copy.deepcopy(lst[0])
+        ride.find("level").text = str(RIDE_LEVEL)
+        ride.find("skill_id").text = str(RIDE_SKILL)
+        items = sorted(list(lst) + [learn, ride], key=lambda l: int(l.findtext("level")))
         for l in list(lst):
             lst.remove(l)
         for k, l in enumerate(items, 1):
@@ -635,7 +667,16 @@ def ca_why_come(c, V):
          "something it shouldn't.\\| Better it eats DIO's men.)\"")
 
 
+def ca_steel_lore(c, V):
+    c.say("Steel", "\"...How curious.\\| Your Stand is a mirror of",
+          "another.\\| Somewhere, a man who serves DIO wields",
+          "the very same void.\"")
+    c.say("Steel", "\"Two Creams cannot share one world forever.",
+          "Remember that.\"")
+
+
 MAP_ANCHORS = [
+    (2, "You can see it, I presume?", ca_steel_lore),
     (266, "These flames can detect life.", ca_abdul_flame),
     (267, "Neither my flame nor Iggy's nose could", ca_recognize),
     (268, "Killing Abdul has only made my Chariot faster", ca_vow),
@@ -807,6 +848,162 @@ def frenzy(c, V):
     c.end_if()
 
 
+# ---- Ride: the user climbs inside Cream's void and flies (the airship) ----------
+
+CE_RIDE, CE_RIDING = 56, 57
+SW_RIDING, SW_RADIO, SW_RIDE = 354, 524, 355
+VAR_RIDE_MAP, VAR_RIDE_X, VAR_RIDE_Y, VAR_KEYS = 126, 127, 128, 130
+AIRSHIP = 2
+VOID_SPRITE = ("cream-void", 0)        # made by cream_assets.py from the game's void spheres
+
+
+def ride_board(V):
+    """Inserted in 'Ride Stand' right after the party position is stored."""
+    c = Story()
+    c._if([5, CREAM, 0, 0, 0], False)
+    c.add(10650, [AIRSHIP, VOID_SPRITE[1]], VOID_SPRITE[0])
+    c.add(10850, [AIRSHIP, 1, VAR_RIDE_MAP, VAR_RIDE_X, VAR_RIDE_Y])
+    c.se("Darkness1")
+    c.narr("You climbed inside Cream's void.",
+           "The world outside went silent.")
+    c.add(10840)
+    c.add(11960, [0])
+    c.switch(SW_RIDING, True)
+    c.switch(SW_RADIO, False)
+    c.switch(SW_RIDE, False)
+    void_add(c, V, 1)
+    c.add(12310)                                  # done: skip the ground-mount code
+    c.end_if()
+    return c.list
+
+
+def ride_fly():
+    """'Riding' for the airship: action key asks to come out of the void."""
+    c = Story()
+    c.add(11610, [VAR_KEYS, 1, 0, 1, 1, 1, 1, 1])
+    c.if_var(VAR_KEYS, 0, 5)
+    c.narr("Come out of the void here?")
+    c.add(10140, [2], "Yes/No")
+    c.add(20140, [0], "Yes")
+    c.indent += 1
+    c.add(10840)
+    c.add(10)
+    c.indent -= 1
+    c.add(20140, [1], "No")
+    c.indent += 1
+    c.add(10)
+    c.indent -= 1
+    c.add(20141)
+    c.end_if()
+    return c.list
+
+
+def ride_landed():
+    """After landing: hide the void sphere and stop riding."""
+    c = Story()
+    c.add(11960, [1])
+    c.switch(SW_RADIO, True)
+    c.add(10850, [AIRSHIP, 0, 8, 2, 5])
+    c.switch(SW_RIDING, False)
+    return c.list
+
+
+def patch_ride(by_id, V):
+    ride = [cmd_tuple(e) for e in by_id[CE_RIDE].find("event_commands")]
+    k = next(i for i, c in enumerate(ride) if c[0] == 10820) + 1      # after "store party position"
+    set_commands(by_id[CE_RIDE], ride[:k] + ride_board(V) + ride[k:])
+    riding = [cmd_tuple(e) for e in by_id[CE_RIDING].find("event_commands")]
+    # in the airship -> fly; else, if Cream's void was being ridden -> landed; else original
+    c = Story()
+    c._if([7, AIRSHIP, 0, 0, 0], True)
+    c.list += shifted(ride_fly(), 1)
+    c.add(10)
+    c.indent = 0
+    c.add(22010)
+    c.indent = 1
+    c._if([5, CREAM, 0, 0, 0], True)
+    c.list += shifted(ride_landed(), 2)
+    c.add(10)
+    c.indent = 1
+    c.add(22010)
+    c.list += shifted(riding, 2)
+    c.list.append((10, 2, "", []))
+    c.list.append((22011, 1, "", []))
+    c.list.append((10, 1, "", []))
+    c.list.append((22011, 0, "", []))
+    set_commands(by_id[CE_RIDING], c.list)
+
+
+# ---- endings ------------------------------------------------------------------------
+
+SW_ALLIED_DIO, SW_KAKYOIN_DEAD = 1065, 215
+
+
+def ending_lines(c, V):
+    """Cream's part of the epilogue (no 'As for me' header)."""
+    c.if_sw(SW_ALLIED_DIO, True, has_else=True)
+    # walked down DIO's stairs
+    c.narr("In the end, I walked down the stairs.",
+           "DIO gave Cream a purpose, and Cream gave him",
+           "whatever he pointed at.")
+    c.narr("The Joestars never found my body.\\| There was",
+           "nothing left to find.")
+    c.else_()
+    c.if_var(V["void"], 1, 80, has_else=True)
+    c.if_var(V["whisper"], 0, 1, has_else=True)
+    # Event Horizon: she goes into the void and does not come back
+    c.narr("One night, I climbed inside Cream...\\| and I",
+           "didn't come back out.")
+    c.narr("Jotaro still walks past the empty lot behind the",
+           "school sometimes.\\| There's a hole there, shaped",
+           "like a perfect sphere.")
+    c.narr("He says it's just a hole.\\| He still stops to look.")
+    c.else_()
+    c.narr("Some nights I still hear that golden voice.",
+           "I don't answer.\\| Cream doesn't either.\\|",
+           "...Not yet.")
+    c.end_if()
+    c.else_()
+    c.if_var(V["void"], 1, 40, has_else=True)
+    # Night Shift
+    c.narr("I work nights now, for the Speedwagon Foundation,",
+           "making certain things disappear for good.",
+           "Nobody asks where they go.")
+    c.else_()
+    # Hollow Peace
+    c.narr("I never let Cream eat anything again.",
+           "Most days it sleeps in the dark corner of my room.",
+           "When I dream, I dream in color again.")
+    c.end_if()
+    c.end_if()
+    # what happened to the people Cream took from her
+    c.if_sw(SW_ABDUL_DEAD, False)
+    c.narr("Abdul visits once a year.\\| He still flinches when",
+           "Cream shows up.\\| ...Then he laughs.")
+    c.end_if()
+    c.if_sw(SW_KAKYOIN_DEAD, True)
+    c.narr("I asked Cream once if it could give back what it",
+           "erases.\\| It can't.\\| Nothing can.")
+    c.end_if()
+    c.end_if()
+
+
+def ce_endings(V, ce_neet_future):
+    c = Story()
+    c.comment("Cream endings: Allied with DIO / Event Horizon / Golden voice /")
+    c.comment("Night Shift / Hollow Peace, plus Abdul and Kakyoin codas")
+    if ce_neet_future:
+        c.if_var(28, 0, 5, has_else=True)       # NEET look: her own epilogue first
+        c.call_ce(ce_neet_future)
+        ending_lines(c, V)
+        c.else_()
+    c.narr("As for me...\\|")
+    ending_lines(c, V)
+    if ce_neet_future:
+        c.end_if()
+    return c.list
+
+
 def ce_future(V):
     c = Story()
     c.comment("Cream: epilogue, depends on the Void")
@@ -913,7 +1110,9 @@ def patch_db(db, stats):
     k = next(i for i, c in enumerate(hotel) if c[0] == 11510 and c[1] == 0)
     set_commands(by_id[CE_HOTEL], hotel[:k] + [(12330, 0, "", [0, ce_n, 0])] + hotel[k:])
 
-    ce_f = add_common_event(ces, "Cream Future", 5, None, ce_future(V))
+    neet_future = next((int(c.get("id")) for c in ces if c.findtext("name") == "NEET Future"), None)
+    ce_f = add_common_event(ces, "Cream Endings", 5, None, ce_endings(V, neet_future))
+    patch_ride(by_id, V)
     fut = [cmd_tuple(e) for e in by_id[CE_FUTURE].find("event_commands")]
     set_commands(by_id[CE_FUTURE], wrap_gate(fut, [(12330, 0, "", [0, ce_f, 0])]))
 

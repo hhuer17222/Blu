@@ -90,6 +90,17 @@ só sem o painel.
   nas cutscenes do Stand (o despertar no quarto, Rubber Soul, Brain Stem/Lovers,
   Torre do Relógio, escada do DIO, finais...). 20 páginas de evento ligadas ao
   Stand e 5 eventos em que o Red Garland era o padrão também foram cobertos.
+- **Nome padrão "Utsuro"** ("vazio"). Atributos = média do Red Garland (Power S)
+  com o Hino (Special S) e defesa 15% menor (nv. 50: ATK 198, DEF 95, SPI 268,
+  AGI 238). Comparado aos outros 17 Stands, o Cream fica com 5 golpes que
+  ignoram defesa (o Hino tem 9) e o único Requiem que acerta todos, por isso
+  sem K.O.
+- **Ride: voar dentro do vazio** (nível 5, o mesmo golpe "Ride" do Howlin'
+  Wolf e do Wildhearts). A usuária entra no Cream, que vira a esfera do vazio
+  (quadros do próprio jogo) e voa por cima de tudo, como o dirigível; o botão
+  de ação pergunta se quer sair.
+
+  ![Ride](docs/cream-ride.png)
 - **Combate.** Neste jogo o alcance de um golpe é um atributo (Short, Middle,
   Long) e cada inimigo resiste diferente a cada um; os socos aplicam
   "Blowback". O Cream foi redesenhado em cima disso:
@@ -100,12 +111,13 @@ só sem o painel.
   | 3 | Cream | Short; **ignora defesa**; Weak |
   | 6 | Devour | Short; **absorve o HP** causado |
   | 8 | Cream II | Short; ignora defesa; Fear + Weak |
+  | 5 | Ride | voa dentro do vazio (ver acima) |
   | 12 | **Into the Void** (novo) | esconde-se no vazio: estado "Void", recupera 15% HP/turno por 3 turnos |
   | 15 | Cream III | Short; ignora defesa; Fear + Weak + Bleeding |
   | 19 | Spit Out | **Middle**; arremessa o que o vazio engoliu |
-  | 20 | Annihilate | Short; ignora defesa; 150 de poder |
+  | 20 | Annihilate | Short; ignora defesa; 130 de poder |
   | 30 | Void Charge | **Long** (viaja pelo vazio); Fear |
-  | 50 | Event Horizon | o "Requiem": ignora defesa, dezenas de estados, **todos os inimigos** |
+  | 50 | Event Horizon | o "Requiem": poder 60, ignora defesa, Fear + Weak + Bleeding em **todos os inimigos** |
 
   As técnicas extras do Badge of Honor (sorteio de golpes) também valem para
   o Cream. Vazio ≥ 70: no início de algumas lutas o Cream ataca sozinho
@@ -125,6 +137,15 @@ só sem o painel.
   escada e o quarto do DIO (mudam com o Vazio); o caminho de traição; a luta
   no Tiger Balm Garden; "por que você quer vir com a gente?".
 - 1 em 3 conversas com os Cruzados é sobre o Cream (2 versões por personagem).
+- **Finais do Cream**: *Aliada do DIO* (desceu a escada), *Event Horizon*
+  (Vazio ≥ 80 e aceitou o sussurro: some dentro do Cream), *A voz dourada*
+  (Vazio ≥ 80), *Turno da noite* (40–79, apaga coisas para a Fundação
+  Speedwagon) e *Paz oca* (< 40); mais desfechos se o Abdul sobreviveu ou o
+  Kakyoin morreu. Com a aparência NEET, o epílogo dela vem primeiro.
+- **Correções de história**: falas herdadas do Red Garland reescritas (soco no
+  Rubber Soul → mordida do Cream, "braços" → boca, Red Burst/Gleam/Gale → Void
+  Burst/Gleam/Gale, o grito do Stand → silêncio) e o Steel explica, na cena
+  inicial, que existe outro Cream servindo o DIO.
 
 ## Estrutura
 

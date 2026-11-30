@@ -4,6 +4,7 @@
 Cream's map sprite already exists in the game (CharSet/jojo-stand4.png, slot 0).
 
 Outputs (inside GAME_DIR):
+  CharSet/cream-void.png    the void sphere (flying with Ride)
   Picture/Cream.png         Stand card shown when choosing the Stand
   Picture/Cream2ENG.png     move table (edited from Red Garland's)
 
@@ -17,6 +18,18 @@ from PIL import Image, ImageDraw, ImageFont
 from neet_assets import KEY, normalise_key, open_keyed, save_indexed
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def make_void_sprite(game):
+    """CharSet/cream-void.png slot 0: Cream curled up as a void sphere (the game's
+    own sphere frames from jojo-stand4, slot 1, third row), for flying with Ride."""
+    im, key = open_keyed(os.path.join(game, "CharSet", "jojo-stand4.png"))
+    im = normalise_key(im, key)
+    row = im.crop((72, 2 * 32, 144, 3 * 32))
+    sheet = Image.new("RGB", (288, 256), KEY)
+    for d in range(4):
+        sheet.paste(row, (0, d * 32))
+    save_indexed(sheet, os.path.join(game, "CharSet", "cream-void.png"))
 
 
 def make_card(game):
@@ -68,6 +81,7 @@ def make_table(game):
 
 def main():
     game = sys.argv[1]
+    make_void_sprite(game)
     make_card(game)
     make_table(game)
     print("Cream assets written to", game)

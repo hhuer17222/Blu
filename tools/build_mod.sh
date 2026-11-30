@@ -31,6 +31,6 @@ rm -f "$OUT/blu-mod-patch.zip"
 CHANGED_MAPS=$(for m in Map*.lmu; do cmp -s "$m" "$GAME/$m" || echo "$m"; done)
 zip -q -X "$OUT/blu-mod-patch.zip" RPG_RT.ldb $CHANGED_MAPS EasyRPG.ini Picture/hud_*.png \
   Picture/lady-5.png Picture/shasin-neetshoujo.png FaceSet/neet-face.png \
-  CharSet/neet.png CharSet/neet2.png Picture/Cream.png Picture/Cream2ENG.png \
+  CharSet/neet.png CharSet/neet2.png Picture/Cream.png Picture/Cream2ENG.png CharSet/cream-void.png \
   $(cd "$HERE/../sprites/CharSet" 2>/dev/null && ls *.png 2>/dev/null | sed 's|^|CharSet/|')
 echo "built: $OUT/game and $OUT/blu-mod-patch.zip"
