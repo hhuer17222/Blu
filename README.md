@@ -121,7 +121,7 @@ só sem o painel.
   | 15 | Total Erasure | Short; ignora defesa; Fear + Weak + Bleeding | esfera enorme |
   | 19 | Spit Out | **Middle**; cospe os restos | destroços + sangue |
   | 20 | Dark Space | Short; ignora defesa; 130 de poder | esfera cresce, anel, caveira |
-  | 25 | **Blood Offering** (novo) | o Cream morde o usuário: −35% do HP máx., SP cheio, Vazio +5 | flash vermelho |
+  | 25 | **Blood Offering** (novo) | o Cream morde o usuário: −35% do HP máx., SP cheio | flash vermelho |
   | 30 | Void Sphere | **Long**; Fear | os olhos espiam do vazio, a esfera rola |
   | 50 | Event Horizon | poder 60 em **todos**, ignora defesa, Fear + Weak + Bleeding | tentáculos e esfera na tela toda |
 
@@ -142,7 +142,7 @@ só sem o painel.
   - DIO: o tempo para, mas dentro do vazio não há tempo; o Cream continua rolando.
   - Death 13 e Lovers: o Cream não pode agir (sonho, cérebro).
 - **Finalizações** (20 vilões secundários): ao chegar a 20% de HP, o
-  inimigo não desmaia. O Cream parte, engole ou apaga o vilão (Vazio +3).
+  inimigo não desmaia. O Cream parte, engole ou apaga o vilão.
   Alguns exemplos:
   - J. Geil: sobram só as mãos.
   - Rubber Soul: apagado da cintura para baixo.
@@ -155,15 +155,30 @@ só sem o painel.
   As técnicas extras do Badge of Honor (sorteio de golpes) também valem para
   o Cream. Vazio ≥ 70: no início de algumas lutas o Cream ataca sozinho
   (fúria/Berserk).
-- **O Vazio** (0–100): cresce a cada noite e a cada batalha e muda com
-  escolhas. Libera 6 cenas noturnas (o Stand faminto, o aviso do Abdul, o
-  Kakyoin, o Jotaro e a porta do banheiro, o sonho com a voz dourada do DIO, o
-  Polnareff); nas outras noites há 6 cenas leves (a chave do quarto, as
+- **O Vazio** (0–100) só muda por **escolha** em momentos-chave; nada o faz
+  subir sozinho (noites, batalhas, finalizações, skills e interações com o
+  mapa não mexem nele). As escolhas são:
+
+  | Momento | Escolha que segura o Cream | Escolha que solta o Cream |
+  |---|---|---|
+  | Steel, no início | "Fear" (−5) | "...Home" (+10) |
+  | Kujo, por que vir junto | manter o Cream longe das pessoas (−8) | deixar ele comer os capangas do DIO (+10) |
+  | Noite com o Abdul | "I can control it" (−12) | "...Maybe I want it to" (+12) |
+  | Sonho com a voz dourada | "Never" (−15) | "I'll think about it" (+15) |
+  | Noite com o Polnareff | contar a verdade (−12) | "I'm fine" (+8) |
+  | Ver o Cream do Vanilla Ice | "É o que eu posso virar" (−10) | "...É lindo" (+15) |
+  | Vingar o Abdul | como um Cruzado (−12) | "com o mesmo nada" (+12) |
+  | Dois Creams na mansão | ficar com o Polnareff (−10) | caçar o Vanilla sozinha (+10) |
+  | Luta contra o Vanilla Ice | "Pelo Abdul" (−10) | "Pelo Cream" (+10) |
+
+  O Vazio decide a fúria (≥ 70), a reação do Cream ao DIO (≥ 60) e o epílogo.
+  As 6 cenas noturnas (o Stand faminto, o aviso do Abdul, o Kakyoin, o Jotaro
+  e a porta do banheiro, o sonho com a voz dourada do DIO, o Polnareff) vêm em
+  ordem, uma por noite; nas outras noites há 6 cenas leves (a chave do quarto, as
   cerejas do Kakyoin, o gel do Polnareff, o Iggy dormindo ao lado do vazio...)
   e mais 6 cenas psicopatas (o batedor de carteira sem mão, o cachorro que
   "foi embora", o garçom sem dedos, os buracos que param acima do travesseiro
   do Jotaro, cantarolar "gaon" dormindo...).
-  Também decide o epílogo.
 - **Inimigos**: Vanilla Ice (reconhece o "dom do DIO", mais se o Abdul morreu),
   DIO (tenta recrutá-la) e mais 13 chefes reagem ao Cream (Hol Horse, Rubber
   Soul, D'Arby, Death 13, Geb, Pet Shop, The Sun, Lovers, Dark Blue Moon...).

@@ -20,13 +20,15 @@ What this adds (run after cream_mod.py, it looks Cream's skills up by name):
       Scatter into Darkness (lv 10): executes every enemy at 25% HP or less;
         on bosses it only gnaws 15% of what they have left.
       Blood Offering (lv 25): Cream bites into its own user: -35% max HP,
-        SP fully restored, Void +5.
+        SP fully restored.
   * Situations: the fight's own conditions trigger what Cream would do there
     (the sphere chases snipers out of reach, drinks the sea around a drowning
     user, eats every mirror, two blind voids duel, time stop can't touch the
     void...), every few turns or once when the user is badly hurt.
   * Finishers: 20 secondary villains don't just faint. At 20% HP, Cream
     ends them -- split, swallowed or erased.
+None of this moves the Void: only the player's choices at key story moments
+do (see cream_mod.py).
 
 Usage: python3 tools/cream_battle.py GAME_DIR --lcf2xml path/to/lcf2xml
 """
@@ -43,7 +45,7 @@ from PIL import Image, ImageDraw
 
 from neet_assets import KEY, save_indexed, open_keyed, normalise_key
 from neet_mod import Story, make_cmd, troop_page
-from cream_mod import void_add, GATE, CREAM
+from cream_mod import GATE, CREAM
 
 FX = "cream-fx"
 CELL = 96
@@ -322,20 +324,6 @@ class B(Story):
         self.add(10460, [1, actor, 1, 1, var, 0])
         self.end_if()
 
-    def choose(self, yes, no, yes_fn, no_fn, void_yes=4, void_no=-2):
-        self.add(10140, [0], f"{yes}/{no}")
-        self.add(20140, [0], yes)
-        self.indent += 1
-        yes_fn(self)
-        void_add(self, V, void_yes)
-        self.add(10); self.indent -= 1
-        self.add(20140, [1], no)
-        self.indent += 1
-        no_fn(self)
-        void_add(self, V, void_no)
-        self.add(10); self.indent -= 1
-        self.add(20141)
-
 
 A = {}     # animation key -> id
 V = {}     # Cream variables (void, tmp, tmp2, count)
@@ -613,7 +601,6 @@ def finisher(idx, anim, *lines, extra=(), say=None):
             c.kill(i)
         if say:
             c.me(say)
-        void_add(c, V, 3)
     return fn
 
 
@@ -720,7 +707,6 @@ def scatter(boss):
     c.else_()
     c.narr("GAON.\\| Whatever was weak is simply not here",
            "anymore.\\| Not a drop of blood was left.")
-    void_add(c, V, 2)
     c.end_if()
     return c.list
 
@@ -740,7 +726,6 @@ def offering():
     c.if_var(V["void"], 1, 60)
     c.me("\"Hahaha...\\| More.\\| I have more to give.\"")
     c.end_if()
-    void_add(c, V, 5)
     return c.list
 
 

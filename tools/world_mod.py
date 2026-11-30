@@ -6,9 +6,8 @@ fridge.", the mansion's wine cabinets, Joey's warehouse loot...). After each of
 them this adds, when it applies:
 
   * a Cream moment (the protagonist is the Cream user): the Stand reacts to the
-    object, and some objects offer a choice -- let Cream eat it (Void +) or
-    hold it back (Void -), which feeds the Cream endings. A few give a small
-    one-time reward.
+    object, and some objects offer a choice -- let Cream eat it or hold it
+    back. A few give a small one-time reward. (The Void is not touched here.)
   * a NEET moment (appearance "Shut-in"): her gross / creepy / shameless take
     on the object.
 
@@ -29,7 +28,7 @@ import xml.etree.ElementTree as ET
 
 from neet_mod import (Story, cmd_tuple, make_cmd, shifted, VAR_LOOK, NEET,
                       F_BLUSH, F_TEARY, F_PANIC, F_CREEPY, F_PERV, F_DROOL, F_SHADED)
-from cream_mod import void_add, GATE
+from cream_mod import GATE
 from neet_mod import VAR_DAY
 
 CREAM_COND = [1, GATE[0], 0, GATE[1], 0, 0]
@@ -45,19 +44,18 @@ def eat(c, *lines):
     c.narr(*lines)
 
 
-def offer(c, question, yes, no, yes_scene, no_scene, void_yes=3, void_no=-2):
-    """Choice: let Cream do it (Void +) / hold it back (Void -)."""
+def offer(c, question, yes, no, yes_scene, no_scene, *_):
+    """Choice: let Cream do it / hold it back. Small interactions like these
+    never move the Void; only key story moments do."""
     c.narr(question)
     c.add(10140, [0], f"{yes}/{no}")
     c.add(20140, [0], yes)
     c.indent += 1
     yes_scene(c)
-    void_add(c, V, void_yes)
     c.add(10); c.indent -= 1
     c.add(20140, [1], no)
     c.indent += 1
     no_scene(c)
-    void_add(c, V, void_no)
     c.add(10); c.indent -= 1
     c.add(20141)
 
@@ -188,7 +186,6 @@ def c_blood(c):
            "erase it.")
     c.me("\"(No. Leave it.\\| Someone should remember what",
          "happened here.)\"")
-    void_add(c, V, -1)
 
 
 def c_wheel(c):
@@ -285,7 +282,6 @@ def c_vampires(c):
 def c_dio_bio(c):
     c.narr("Cream's outline flickered, as if something",
            "had called its name from far away.")
-    void_add(c, V, 1)
 
 
 def c_security(c):
@@ -689,8 +685,7 @@ def npc_child(c):
         c.me("\"...You can see it?\""),
         c.narr("The child smiled and waved.\\| Cream didn't wave",
                "back.\\| It opened its mouth."),
-        c.me("\"(NO.)\""),
-        void_add(c, V, -1)))
+        c.me("\"(NO.)\"")))
 
 
 def npc_rob(c):
@@ -721,13 +716,11 @@ def npc_beggar(c):
          "nothing.\\| That's the one rule it has.)\"")
     c.add(10310, [1, 0, 30])
     c.narr("You left 30G in his cup.")
-    void_add(c, V, -2)
 
 
 def npc_suspicious(c):
     c.narr("Cream ate the bag he was clutching.",
            "It was full of stolen wallets.\\| Was.")
-    void_add(c, V, 1)
 
 
 def npc_police(c):
@@ -749,7 +742,6 @@ def npc_nurse(c):
 def npc_patient(c):
     c.narr("Cream leaned over the sick man's bed, curious.",
            "You pulled it back before it got any closer.")
-    void_add(c, V, -1)
 
 
 def npc_bartender(c):
@@ -766,7 +758,6 @@ def npc_terrorist(c):
     c.narr("His rifle was gone.\\| So was the hand on the",
            "trigger.\\| He stared at the stump, not even",
            "screaming yet.")
-    void_add(c, V, 2)
 
 
 def npc_concierge(c):

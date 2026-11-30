@@ -418,6 +418,22 @@ def void_add(c, V, n):
     c.end_if()
 
 
+def key_choice(c, V, a, b, fa, fb, va, vb):
+    """A key moment: the player's answer is the only thing that moves the Void."""
+    c.add(10140, [0], f"{a}/{b}")
+    c.add(20140, [0], a)
+    c.indent += 1
+    fa(c)
+    void_add(c, V, va)
+    c.add(10); c.indent -= 1
+    c.add(20140, [1], b)
+    c.indent += 1
+    fb(c)
+    void_add(c, V, vb)
+    c.add(10); c.indent -= 1
+    c.add(20141)
+
+
 def choice(c, a, b):
     """Two-option choice; returns after both branches were written by callers."""
     c.add(10140, [0], f"{a}/{b}")
@@ -443,13 +459,13 @@ def night_2(c, V):
     c.indent += 1
     c.me("\"I can control it.\\| I have to.\"")
     c.say("Abdul", "\"...Good. Hold on to that.\"")
-    void_add(c, V, -8)
+    void_add(c, V, -12)
     c.add(10); c.indent -= 1
     c.add(20140, [1], "...Maybe I want it to.")
     c.indent += 1
     c.me("\"...Maybe I want it to.\"")
     c.say("Abdul", "\"......\"")
-    void_add(c, V, 10)
+    void_add(c, V, 12)
     c.add(10); c.indent -= 1
     c.add(20141)
 
@@ -499,8 +515,16 @@ def night_6(c, V):
     c.me("\"(...Am I?)\"")
     c.say("Polnareff", "\"Hey! Whatever's going on in that head of yours,",
           "you've got us. Got it?\"")
-    c.fp("polnareff")
-    void_add(c, V, -5)
+    key_choice(c, V, "Tell him the truth", "\"I'm fine.\"",
+               lambda c: (c.me("\"...Sometimes I want to let it eat everything.\\|",
+                               "Even me.\""),
+                          c.say("Polnareff", "\"Then you tell me every time.\\| And I'll",
+                                "drag you back.\\| Promise.\""),
+                          c.fp("polnareff")),
+               lambda c: (c.me("\"I'm fine.\""),
+                          c.narr("Polnareff didn't believe you.\\| He let it go",
+                                 "anyway.")),
+               -12, 8)
 
 
 def whisper(c, V):
@@ -508,8 +532,8 @@ def whisper(c, V):
 
 
 # (scene, minimum Void, actor that must be in the party)
-NIGHTS = [(night_1, 0, None), (night_2, 15, "abdul"), (night_3, 25, "kakyoin"),
-          (night_4, 35, "jotaro"), (night_5, 50, None), (night_6, 60, "polnareff")]
+NIGHTS = [(night_1, 0, None), (night_2, 0, "abdul"), (night_3, 0, "kakyoin"),
+          (night_4, 0, "jotaro"), (night_5, 0, None), (night_6, 0, "polnareff")]
 
 
 # =============================================================== more Cream
@@ -606,20 +630,35 @@ def ca_recognize(c, V):
     c.me("\"That's...\\| Cream.\"")
     c.me("\"(The same nothing as mine.\\| The exact same",
          "hunger.)\"")
+    key_choice(c, V, "That's what I could become", "...It's beautiful",
+               lambda c: c.me("\"(That's me, if I stop holding the leash.)\""),
+               lambda c: c.me("\"(...How can something so empty be so",
+                              "beautiful?)\""),
+               -10, 15)
     c.me("\"ABDUL!\\| It's a void!\\| Your flames can't see it!\"")
 
 
 def ca_vow(c, V):
     c.me("\"(Abdul...\\| Cream did that.\\| Not mine... but it",
          "was still Cream.)\"")
-    c.me("\"(Then I'll pay him back with the same nothing he",
-         "used.)\"")
-    void_add(c, V, -5)
+    key_choice(c, V, "With the same nothing", "As a Crusader",
+               lambda c: c.me("\"(Then I'll pay him back with the same nothing he",
+                              "used.\\| Piece by piece.)\""),
+               lambda c: c.me("\"(Not like him.\\| I'll beat him the way Abdul",
+                              "would have wanted.)\""),
+               12, -12)
 
 
 def ca_two_creams(c, V):
     c.me("\"(He doesn't know.\\| He doesn't know there are two",
          "of them in this mansion.)\"")
+    key_choice(c, V, "Hunt him alone", "Stay with Polnareff",
+               lambda c: c.me("\"(I could slip into the void and find him",
+                              "first.\\| Two blind hunters.\\| Only one",
+                              "comes out.)\""),
+               lambda c: c.me("\"(No.\\| Polnareff needs eyes.\\| Cream can",
+                              "wait.)\""),
+               10, -10)
 
 
 def ca_hold_back(c, V):
@@ -667,8 +706,13 @@ def ca_polnareff_explain(c, V):
 
 
 def ca_why_come(c, V):
-    c.me("\"(...Because if I stay home, Cream will eat",
-         "something it shouldn't.\\| Better it eats DIO's men.)\"")
+    key_choice(c, V, "To keep it away from people", "So it can eat DIO's men",
+               lambda c: c.me("\"(...Because if I stay home, Cream will eat",
+                              "something it shouldn't.\\| Better somewhere",
+                              "I can watch it.)\""),
+               lambda c: c.me("\"(...Because it's hungry.\\| And DIO's men",
+                              "look delicious.)\""),
+               -8, 10)
 
 
 def ca_steel_lore(c, V):
@@ -677,6 +721,12 @@ def ca_steel_lore(c, V):
           "the very same void.\"")
     c.say("Steel", "\"Two Creams cannot share one world forever.",
           "Remember that.\"")
+    c.say("Steel", "\"Tell me.\\| When you look into its mouth, what do",
+          "you feel?\"")
+    key_choice(c, V, "Fear", "...Home",
+               lambda c: c.me("\"...Fear.\\| Good.\\| Fear keeps it on a leash.\""),
+               lambda c: c.me("\"...Like I'm finally home.\""),
+               -5, 10)
 
 
 MAP_ANCHORS = [
@@ -739,7 +789,6 @@ def q_pickpocket(c, V):
     c.me("\"(I watched him look at his wrist for a long time.\\|",
          "I didn't feel anything.\\| That's the part that",
          "scares me.)\"")
-    void_add(c, V, 2)
 
 
 def q_dog(c, V):
@@ -749,7 +798,6 @@ def q_dog(c, V):
     c.say("Joseph", "\"...Left WHERE?\"")
     c.me("\"Somewhere it can't come back from.\"")
     c.say("Joseph", "\"......OH MY GOD.\"")
-    void_add(c, V, 2)
 
 
 def q_mirror(c, V):
@@ -767,7 +815,6 @@ def q_waiter(c, V):
            "and two of his fingers were gone.")
     c.say("Polnareff", "\"...Mon ami.\\| I appreciate it.\\| I really do.\\|",
           "Please never do that again.\"")
-    void_add(c, V, 3)
 
 
 def q_sound(c, V):
@@ -785,7 +832,6 @@ def q_holes(c, V):
     c.say("Jotaro", "\"......Explain.\"")
     c.me("\"It sleepwalks.\\| ...I think.\"")
     c.say("Jotaro", "\"Then sleep in the bathtub.\"")
-    void_add(c, V, 2)
 
 
 QUIET = [(q_key, "joseph"), (q_pillow, None), (q_cherries, "kakyoin"), (q_iggy, "iggy"),
@@ -852,9 +898,8 @@ TALK_MORE = {
 
 def ce_night(V):
     c = Story()
-    c.comment("Cream: the Void grows every night; one scene when its time comes")
+    c.comment("Cream: one night scene in order (the Void only moves by choices)")
     gate(c)
-    void_add(c, V, 4)
     c.var(V["done"], 0, 0, 0)
     for i, (scene, need, who) in enumerate(NIGHTS):
         c.if_var(V["stage"], 0, i)
@@ -888,7 +933,11 @@ def b_vanilla(c, V):
     c.me("\"...Abdul.\"")
     c.me("\"(Cream knows what you did.\\| For the first time,",
          "it and I want exactly the same thing.)\"")
-    void_add(c, V, -10)
+    key_choice(c, V, "For Abdul", "For Cream",
+               lambda c: c.me("\"This is for Abdul.\\| Not for my Stand.\""),
+               lambda c: c.me("\"Cream wants its other half back.\\| Let's give",
+                              "it to it.\""),
+               -10, 10)
     c.end_if()
     c.say("Vanilla Ice", "\"I'll erase you, and take back what's MINE!\"")
 
@@ -948,7 +997,6 @@ def ride_board(V):
     c.switch(SW_RIDING, True)
     c.switch(SW_RADIO, False)
     c.switch(SW_RIDE, False)
-    void_add(c, V, 1)
     c.add(12310)                                  # done: skip the ground-mount code
     c.end_if()
     return c.list
@@ -1221,7 +1269,6 @@ def patch_db(db, stats):
         c = Story()
         c.var(V["battle"], 0, 0, 0)
         gate(c)
-        void_add(c, V, 1)
         frenzy(c, V)
         if tid in special:
             special[tid][0](c, V)
